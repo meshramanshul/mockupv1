@@ -1,6 +1,5 @@
-import { Link, useParams, useNavigate } from 'react-router-dom'
-import Header from '../components/Header'
-import Footer from '../components/Footer'
+import { useParams, useNavigate } from 'react-router-dom'
+import { BadgeV2, ButtonV2, Icon, TextV2, Flex } from '@stagwell-marketing-cloud/smc-components'
 import { useApp } from '../context/AppContext'
 
 const ProjectDetailsPage = () => {
@@ -13,13 +12,11 @@ const ProjectDetailsPage = () => {
 
   if (!project) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <Header />
-        <main className="flex-grow flex items-center justify-center text-gray-600">
-          Project not found.
-        </main>
-        <Footer />
-      </div>
+      <Flex direction="column" style={{ minHeight: "100vh", backgroundColor: "#f9fafb" }}>
+        <Flex direction="column" flex="1" align="center" justify="center" style={{ color: "#4b5563" }}>
+          <TextV2 variant="body2">Project not found.</TextV2>
+        </Flex>
+      </Flex>
     )
   }
 
@@ -32,85 +29,171 @@ const ProjectDetailsPage = () => {
     }).format(date)
   }
 
-  const getBadgeClasses = (type: 'quantitative' | 'qualitative') => {
-    return type === 'quantitative'
-      ? 'bg-blue-50 text-primary'
-      : 'bg-emerald-50 text-emerald-600'
-  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <Header />
-      <main className="flex-grow">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-          <button
-            onClick={() => navigate('/projects')}
-            className="text-sm text-gray-600 hover:text-gray-900 flex items-center space-x-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            <span>Back to Projects</span>
-          </button>
-
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
-              <p className="text-gray-600 mt-3 max-w-3xl">{project.description}</p>
-            </div>
-            <Link
-              to={`/projects/${project.id}/studies/new`}
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark transition-colors shadow-sm"
+    <Flex direction="column" style={{ minHeight: "100vh", backgroundColor: "#f9fafb" }}>
+      <Flex direction="column" flex="1">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+          <Flex direction="column" gap="x6">
+            {/* Back Button */}
+            <ButtonV2
+              variant="tertiary"
+              size="small"
+              onClick={() => navigate('/projects')}
+              startIcon="chevron_left"
+              style={{ alignSelf: "flex-start" }}
             >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              New Study
-            </Link>
-          </div>
+              Back to Projects
+            </ButtonV2>
 
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">Studies</h2>
-              <span className="text-sm text-gray-500">{studies.length} total</span>
-            </div>
+            {/* Project Header */}
+            <Flex direction="row" align="flex-start" justify="space-between" gap="x4" style={{ flexWrap: "wrap" }}>
+              <Flex direction="column" gap="x3" flex="1" style={{ minWidth: "300px" }}>
+                <TextV2 variant="display3" style={{ fontWeight: 700 }}>{project.name}</TextV2>
+                <TextV2 variant="body2" style={{ color: "#4b5563" }}>{project.description}</TextV2>
+              </Flex>
+              <ButtonV2
+                variant="primary"
+                size="medium"
+                onClick={() => navigate(`/projects/${project.id}/studies/new`)}
+                startIcon="add"
+              >
+                New Study
+              </ButtonV2>
+            </Flex>
 
-            {studies.length === 0 ? (
-              <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-8 text-center text-gray-500">
-                No studies yet. Create your first study to get started.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {studies.map((study) => (
-                  <button
-                    key={study.id}
-                    onClick={() => navigate(`/projects/${project.id}/studies/${study.id}`)}
-                    className="w-full text-left bg-white rounded-2xl border border-gray-200 hover:border-primary/40 hover:shadow-md transition-all p-5 flex items-center justify-between"
+            {/* Studies Section */}
+            <Flex direction="column" gap="x4">
+              <Flex direction="row" justify="space-between" align="center">
+                <TextV2 variant="heading2" style={{ fontWeight: 600 }}>Studies</TextV2>
+                <TextV2 variant="body3" style={{ color: "#6b7280" }}>{studies.length} total</TextV2>
+              </Flex>
+
+              {studies.length === 0 ? (
+                <Flex 
+                  direction="column" 
+                  align="center" 
+                  justify="center" 
+                  gap="x4"
+                  style={{ 
+                    backgroundColor: "white", 
+                    borderRadius: "12px", 
+                    padding: "64px 32px",
+                    minHeight: "400px",
+                    background: "linear-gradient(to bottom, #f8fafc 0%, #ffffff 100%)",
+                    border: "1px solid #e2e8f0",
+                  }}
+                >
+                  <Flex
+                    align="center"
+                    justify="center"
+                    style={{
+                      width: "96px",
+                      height: "96px",
+                      borderRadius: "50%",
+                      backgroundColor: "#f1f5f9",
+                      border: "2px solid #e2e8f0",
+                      marginBottom: "8px",
+                    }}
                   >
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <p className="text-lg font-semibold text-primary">{study.name}</p>
-                        <span className={`text-xs font-semibold px-3 py-1 rounded-full ${getBadgeClasses(study.type)}`}>
-                          {study.type === 'quantitative' ? 'Quantitative' : 'Qualitative'}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mt-2">{study.description}</p>
+                    <Icon 
+                      name="description" 
+                      style={{ 
+                        fontSize: "48px", 
+                        color: "#64748b",
+                      }} 
+                    />
+                  </Flex>
+                  <Flex direction="column" align="center" gap="x2" style={{ maxWidth: "400px" }}>
+                    <TextV2 
+                      variant="heading3" 
+                      style={{ 
+                        color: "#334155",
+                        fontWeight: 600,
+                        fontSize: "20px",
+                        textAlign: "center",
+                      }}
+                    >
+                      No studies yet
+                    </TextV2>
+                    <TextV2 
+                      variant="body2" 
+                      style={{ 
+                        color: "#94a3b8",
+                        textAlign: "center",
+                        lineHeight: "1.6",
+                      }}
+                    >
+                      Create your first study to start analyzing customer feedback and insights
+                    </TextV2>
+                  </Flex>
+                  <ButtonV2
+                    variant="primary"
+                    size="medium"
+                    onClick={() => navigate(`/projects/${project.id}/studies/new`)}
+                    startIcon="add"
+                    style={{
+                      marginTop: "8px",
+                    }}
+                  >
+                    Create Your First Study
+                  </ButtonV2>
+                </Flex>
+              ) : (
+                <Flex direction="column" gap="x3">
+                  {studies.map((study) => (
+                    <div
+                      key={study.id}
+                      onClick={() => navigate(`/projects/${project.id}/studies/${study.id}`)}
+                      style={{ 
+                        backgroundColor: "white", 
+                        borderRadius: "12px",
+                        border: "1px solid #e5e7eb",
+                        padding: "20px 24px",
+                        cursor: "pointer",
+                        transition: "all 0.2s ease",
+                        boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)"
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = "#3b82f6"
+                        e.currentTarget.style.boxShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = "#e5e7eb"
+                        e.currentTarget.style.boxShadow = "0 1px 2px 0 rgba(0, 0, 0, 0.05)"
+                      }}
+                    >
+                      <Flex direction="row" align="flex-start" justify="space-between" gap="x4">
+                        <Flex direction="column" gap="x2" flex="1" style={{ minWidth: 0 }}>
+                          <Flex direction="row" align="center" gap="x3" style={{ flexWrap: "wrap" }}>
+                            <TextV2 variant="heading3" style={{ fontWeight: 600 }}>
+                              {study.name}
+                            </TextV2>
+                            <BadgeV2
+                              label={study.type === 'quantitative' ? 'Quantitative' : 'Qualitative'}
+                              status={study.type === 'quantitative' ? 'info' : 'success'}
+                            />
+                          </Flex>
+                          <TextV2 variant="body3" style={{ color: "#64748b" }}>
+                            {study.description}
+                          </TextV2>
+                        </Flex>
+                        <Flex direction="row" align="center" gap="x2" style={{ flexShrink: 0, color: "#6b7280" }}>
+                          <Icon name="event" style={{ fontSize: "18px" }} />
+                          <TextV2 variant="body3" style={{ fontWeight: 500, whiteSpace: "nowrap" }}>
+                            {formatDate(study.updatedAt)}
+                          </TextV2>
+                        </Flex>
+                      </Flex>
                     </div>
-                    <div className="flex items-center space-x-2 text-gray-500">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z" />
-                      </svg>
-                      <span className="text-sm font-medium">{formatDate(study.updatedAt)}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+                  ))}
+                </Flex>
+              )}
+            </Flex>
+          </Flex>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </Flex>
+    </Flex>
   )
 }
 

@@ -1,3 +1,4 @@
+import { TableV2, TableV2Row, TableV2Header, TableV2Cell, ButtonV2, Icon, BadgeV2 } from '@stagwell-marketing-cloud/smc-components'
 import type { User } from '../types'
 
 interface UserTableProps {
@@ -5,66 +6,65 @@ interface UserTableProps {
 }
 
 const UserTable = ({ users }: UserTableProps) => {
-  const getSentimentDot = (sentiment: 'positive' | 'neutral' | 'negative') => {
-    const colors: Record<string, string> = {
-      positive: 'bg-green-500',
-      negative: 'bg-red-500',
-      neutral: 'bg-gray-400',
+  const getSentimentBadge = (sentiment: 'positive' | 'neutral' | 'negative') => {
+    const statusMap: Record<string, 'success' | 'warning' | 'danger'> = {
+      positive: 'success',
+      neutral: 'warning',
+      negative: 'danger',
     }
     return (
-      <div className="flex items-center space-x-2">
-        <div className={`w-3 h-3 rounded-full ${colors[sentiment] || colors.neutral}`}></div>
-        <span className="text-sm capitalize text-gray-700">{sentiment}</span>
-      </div>
+      <BadgeV2
+        label={sentiment.charAt(0).toUpperCase() + sentiment.slice(1)}
+        status={statusMap[sentiment] || 'warning'}
+      />
     )
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              User
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Q1 sentiment
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Q2 sentiment
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Q3 sentiment
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
-          </tr>
+    <div style={{ overflowX: 'auto' }}>
+      <TableV2>
+        <thead>
+          <TableV2Row header>
+            <TableV2Header>User</TableV2Header>
+            <TableV2Header>Q1 sentiment</TableV2Header>
+            <TableV2Header>Q2 sentiment</TableV2Header>
+            <TableV2Header>Q3 sentiment</TableV2Header>
+            <TableV2Header></TableV2Header>
+          </TableV2Row>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody>
           {users.map((user) => (
-            <tr key={user.id} className="hover:bg-gray-50">
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm font-medium text-gray-900">{user.name}</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                {getSentimentDot(user.q1Sentiment)}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                {getSentimentDot(user.q2Sentiment)}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                {getSentimentDot(user.q3Sentiment)}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button className="text-primary hover:text-primary-dark">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </button>
-              </td>
-            </tr>
+            <TableV2Row key={user.id}>
+              <TableV2Cell>
+                <div style={{ fontSize: '14px', fontWeight: 500 }}>{user.name}</div>
+              </TableV2Cell>
+              <TableV2Cell>
+                {getSentimentBadge(user.q1Sentiment)}
+              </TableV2Cell>
+              <TableV2Cell>
+                {getSentimentBadge(user.q2Sentiment)}
+              </TableV2Cell>
+              <TableV2Cell>
+                {getSentimentBadge(user.q3Sentiment)}
+              </TableV2Cell>
+              <TableV2Cell>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
+                    aria-label="View user details"
+                    onClick={() => {
+                      // Handle view details
+                    }}
+                  >
+                    <Icon name="arrow_forward" />
+                  </ButtonV2>
+                </div>
+              </TableV2Cell>
+            </TableV2Row>
           ))}
         </tbody>
-      </table>
+      </TableV2>
     </div>
   )
 }

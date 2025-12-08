@@ -1,13 +1,22 @@
 import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
-import Header from '../components/Header'
-import Footer from '../components/Footer'
+import { Link, useNavigate } from 'react-router-dom'
+import { ButtonV2, Icon, InputV2, SelectV2 } from '@stagwell-marketing-cloud/smc-components'
 import { useApp } from '../context/AppContext'
+
+type SortOption = { value: 'recent' | 'name'; label: string }
 
 const ProjectsPage = () => {
   const { projects } = useApp()
+  const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent')
+
+  const sortOptions: SortOption[] = [
+    { value: 'recent', label: 'Sort by Recent' },
+    { value: 'name', label: 'Sort by Name' }
+  ]
+
+  const selectedSortOption = sortOptions.find(opt => opt.value === sortBy) || sortOptions[0]
 
   // Filter and sort projects
   const filteredProjects = useMemo(() => {
@@ -46,7 +55,6 @@ const ProjectsPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <Header />
       <main className="flex-grow">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Page Header */}
@@ -56,50 +64,44 @@ const ProjectsPage = () => {
                 <h1 className="text-3xl font-bold text-gray-900">Projects</h1>
                 <p className="text-gray-600 mt-2">Manage and analyze your research projects</p>
               </div>
-              <Link
-                to="/upload"
-                className="bg-primary text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-dark transition-colors flex items-center space-x-2"
+              <ButtonV2
+                variant="primary"
+                size="medium"
+                onClick={() => navigate('/upload')}
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                <span>New Project</span>
-              </Link>
+                <Icon name="add" />
+                New Project
+              </ButtonV2>
             </div>
 
             {/* Search and Filters */}
             <div className="flex flex-col sm:flex-row gap-4 mt-6">
               {/* Search Bar */}
-              <div className="flex-1 relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </div>
-                <input
+              <div className="flex-1">
+                <InputV2
                   type="text"
                   placeholder="Search projects by name or description..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary sm:text-sm"
+                  startIcon="search1"
+                  size="medium"
                 />
               </div>
 
               {/* Sort By */}
-              <div className="relative">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                >
-                  <option value="recent">Sort by Recent</option>
-                  <option value="name">Sort by Name</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
+              <div className="sm:w-48">
+                <SelectV2<SortOption>
+                  value={selectedSortOption}
+                  onChange={(option) => {
+                    const selected = Array.isArray(option) ? option[0] : option
+                    if (selected) {
+                      setSortBy(selected.value)
+                    }
+                  }}
+                  options={sortOptions}
+                  placeholder="Sort by..."
+                  size="medium"
+                />
               </div>
             </div>
           </div>
@@ -177,7 +179,6 @@ const ProjectsPage = () => {
 
         </div>
       </main>
-      <Footer />
     </div>
   )
 }

@@ -1,18 +1,18 @@
+import { FooterV2 } from '@stagwell-marketing-cloud/smc-components'
+
 const Footer = () => {
+  // Additional footer links if needed (optional)
+  // const links = [
+  //   { key: 'custom-link', label: 'Custom Link', url: '/custom' },
+  // ]
+
   return (
-    <footer className="bg-white border-t border-gray-200 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex flex-col md:flex-row justify-between items-center">
-          <div className="text-sm text-gray-600 mb-4 md:mb-0">
-            © 2025 - Privacy Policy | Terms of Use
-          </div>
-          <div className="text-sm text-gray-600 flex items-center space-x-2">
-            <span>POWERED BY</span>
-            <span className="font-semibold text-blue-600">The Marketing Cloud</span>
-          </div>
-        </div>
-      </div>
-    </footer>
+    <FooterV2
+      variant="full"
+      surface="primary"
+      privacyPolicyLink="/privacy"
+      termsOfUseLink="/terms"
+    />
   )
 }
 

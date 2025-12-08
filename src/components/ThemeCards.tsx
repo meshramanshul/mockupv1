@@ -1,3 +1,4 @@
+import { Bordered, TextV2, ButtonV2, Icon, Flex } from '@stagwell-marketing-cloud/smc-components'
 import type { ThemeData } from '../types'
 
 interface ThemeCardsProps {
@@ -6,31 +7,56 @@ interface ThemeCardsProps {
 
 const ThemeCards = ({ themes }: ThemeCardsProps) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
       {themes.map((theme, index) => (
-        <div key={index} className="bg-white rounded-lg p-6 border border-gray-200 hover:shadow-md transition-shadow">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">{theme.name}</h3>
-          <div className="mb-4">
-            <div className="text-3xl font-bold text-gray-900 mb-2">{theme.mentions}</div>
-            <div className="flex items-center space-x-4 text-sm">
-              <div className="flex items-center space-x-1">
-                <span className="text-primary font-medium">{Math.round(theme.positive * 100)}% +</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <span className="text-red-500 font-medium">{Math.round(theme.negative * 100)}% -</span>
-              </div>
-            </div>
-          </div>
-          <div className="text-sm text-gray-600 mb-4">
-            Appears across {theme.questions} questions
-          </div>
-          <button className="text-primary hover:text-primary-dark text-sm font-medium flex items-center space-x-1">
-            <span>View Evidence</span>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </button>
-        </div>
+        <Bordered
+          key={index}
+          borderRadius="x4"
+          borderWidth="base"
+          style={{
+            padding: '24px',
+            backgroundColor: 'white',
+            transition: 'box-shadow 0.2s',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.boxShadow = 'none'
+          }}
+        >
+          <Flex direction="column" gap="x4">
+            <TextV2 variant="heading3" style={{ fontWeight: 600 }}>
+              {theme.name}
+            </TextV2>
+            <Flex direction="column" gap="x2">
+              <TextV2 variant="display3" style={{ fontWeight: 700 }}>
+                {theme.mentions}
+              </TextV2>
+              <Flex align="center" gap="x4">
+                <TextV2 variant="body2" style={{ color: 'var(--color-primary)', fontWeight: 500 }}>
+                  {Math.round(theme.positive * 100)}% +
+                </TextV2>
+                <TextV2 variant="body2" style={{ color: '#ef4444', fontWeight: 500 }}>
+                  {Math.round(theme.negative * 100)}% -
+                </TextV2>
+              </Flex>
+            </Flex>
+            <TextV2 variant="body2" style={{ color: '#4b5563' }}>
+              Appears across {theme.questions} questions
+            </TextV2>
+            <ButtonV2
+              variant="tertiary"
+              size="small"
+              onClick={() => {
+                // Handle view evidence
+              }}
+            >
+              View Evidence
+              <Icon name="arrow_forward" />
+            </ButtonV2>
+          </Flex>
+        </Bordered>
       ))}
     </div>
   )

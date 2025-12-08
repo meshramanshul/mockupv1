@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import Header from '../components/Header'
-import Footer from '../components/Footer'
+import { TextV2, ButtonV2, Icon, Flex, BadgeV2 } from '@stagwell-marketing-cloud/smc-components'
 
 const StudyTypeSelectionPage = () => {
   const navigate = useNavigate()
@@ -11,7 +10,6 @@ const StudyTypeSelectionPage = () => {
   const handleStudyTypeChange = (type: 'quant' | 'qual') => {
     setSelectedStudyType(type)
     if (type === 'qual') {
-      alert('Qual study workflow is work in progress.')
       return
     }
     // Navigate to study upload page
@@ -19,81 +17,139 @@ const StudyTypeSelectionPage = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <Header />
-      <main className="flex-grow">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Create New Study</h1>
-            <p className="text-gray-600">Select the type of study you want to create.</p>
-          </div>
+    <Flex direction="column" style={{ minHeight: "100vh", backgroundColor: "#f9fafb" }}>
+      <Flex direction="column" flex="1">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+          <Flex direction="column" gap="x6">
+            {/* Header */}
+            <Flex direction="column" gap="x2">
+              <TextV2 variant="display3" style={{ fontWeight: 700 }}>Create New Study</TextV2>
+              <TextV2 variant="body2" style={{ color: "#4b5563" }}>Select the type of study you want to create.</TextV2>
+            </Flex>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="p-8 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">Study Type</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => handleStudyTypeChange('quant')}
-                  className={`border rounded-xl p-4 text-left transition-all ${
-                    selectedStudyType === 'quant'
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-gray-200 hover:border-primary'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-semibold text-gray-900">Quant Study</p>
-                      <p className="text-sm text-gray-600 mt-1">Upload survey datasets and codeframes.</p>
-                    </div>
-                    <span className="text-xs font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary">
-                      Available
-                    </span>
+            {/* Study Type Selection Card */}
+            <div style={{ 
+              backgroundColor: "white", 
+              borderRadius: "12px", 
+              boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
+              border: "1px solid #e5e7eb",
+              overflow: "hidden"
+            }}>
+              <Flex direction="column" gap="x4" style={{ padding: "32px" }}>
+                <TextV2 variant="heading2" style={{ fontWeight: 600 }}>Study Type</TextV2>
+                
+                <Flex direction="row" gap="x4" style={{ flexWrap: "wrap" }}>
+                  {/* Quant Study Option */}
+                  <div
+                    onClick={() => handleStudyTypeChange('quant')}
+                    style={{
+                      flex: "1",
+                      minWidth: "280px",
+                      border: selectedStudyType === 'quant' ? "2px solid #3b82f6" : "1px solid #e5e7eb",
+                      borderRadius: "12px",
+                      padding: "24px",
+                      cursor: "pointer",
+                      backgroundColor: selectedStudyType === 'quant' ? "#eff6ff" : "white",
+                      transition: "all 0.2s ease",
+                      boxShadow: selectedStudyType === 'quant' ? "0 4px 6px -1px rgba(0, 0, 0, 0.1)" : "none"
+                    }}
+                    onMouseEnter={(e) => {
+                      if (selectedStudyType !== 'quant') {
+                        e.currentTarget.style.borderColor = "#3b82f6"
+                        e.currentTarget.style.boxShadow = "0 1px 3px 0 rgba(0, 0, 0, 0.1)"
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (selectedStudyType !== 'quant') {
+                        e.currentTarget.style.borderColor = "#e5e7eb"
+                        e.currentTarget.style.boxShadow = "none"
+                      }
+                    }}
+                  >
+                    <Flex direction="row" justify="space-between" align="flex-start" gap="x3">
+                      <Flex direction="column" gap="x2" flex="1">
+                        <TextV2 variant="heading3" style={{ fontWeight: 600 }}>Quant Study</TextV2>
+                        <TextV2 variant="body3" style={{ color: "#64748b" }}>
+                          Upload survey datasets and codeframes.
+                        </TextV2>
+                      </Flex>
+                      <BadgeV2 label="Available" status="info" />
+                    </Flex>
                   </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleStudyTypeChange('qual')}
-                  className={`border rounded-xl p-4 text-left transition-all ${
-                    selectedStudyType === 'qual'
-                      ? 'border-gray-400 bg-gray-50'
-                      : 'border-gray-200 hover:border-gray-400'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-semibold text-gray-900">Qual Study</p>
-                      <p className="text-sm text-gray-600 mt-1">IDI / FG uploads and transcripts (coming soon).</p>
-                    </div>
-                    <span className="text-xs font-semibold px-2 py-1 rounded-full bg-gray-200 text-gray-700">
-                      WIP
-                    </span>
-                  </div>
-                </button>
-              </div>
-              {selectedStudyType === 'qual' && (
-                <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-600">
-                  Qualitative study uploads are currently in development. Check back soon or proceed with a Quant study.
-                </div>
-              )}
-            </div>
 
-            {/* Action Buttons */}
-            <div className="px-8 py-6 bg-gray-50 border-t border-gray-200 flex justify-end space-x-4">
-              <button
-                onClick={() => navigate(`/projects/${projectId}`)}
-                className="px-6 py-2.5 rounded-lg font-medium border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+                  {/* Qual Study Option */}
+                  <div
+                    onClick={() => handleStudyTypeChange('qual')}
+                    style={{
+                      flex: "1",
+                      minWidth: "280px",
+                      border: selectedStudyType === 'qual' ? "2px solid #9ca3af" : "1px solid #e5e7eb",
+                      borderRadius: "12px",
+                      padding: "24px",
+                      cursor: selectedStudyType === 'qual' ? "pointer" : "not-allowed",
+                      backgroundColor: selectedStudyType === 'qual' ? "#f9fafb" : "white",
+                      opacity: selectedStudyType === 'qual' ? 1 : 0.7,
+                      transition: "all 0.2s ease"
+                    }}
+                  >
+                    <Flex direction="row" justify="space-between" align="flex-start" gap="x3">
+                      <Flex direction="column" gap="x2" flex="1">
+                        <TextV2 variant="heading3" style={{ fontWeight: 600 }}>Qual Study</TextV2>
+                        <TextV2 variant="body3" style={{ color: "#64748b" }}>
+                          IDI / FG uploads and transcripts (coming soon).
+                        </TextV2>
+                      </Flex>
+                      <BadgeV2 label="WIP" status="neutral" />
+                    </Flex>
+                  </div>
+                </Flex>
+
+                {/* Qual Study Warning */}
+                {selectedStudyType === 'qual' && (
+                  <Flex 
+                    direction="row" 
+                    align="center" 
+                    gap="x3"
+                    style={{ 
+                      borderRadius: "8px", 
+                      border: "1px dashed #d1d5db", 
+                      backgroundColor: "#f9fafb", 
+                      padding: "16px",
+                      marginTop: "8px"
+                    }}
+                  >
+                    <Icon name="info" style={{ fontSize: "20px", color: "#6b7280", flexShrink: 0 }} />
+                    <TextV2 variant="body3" style={{ color: "#6b7280" }}>
+                      Qualitative study uploads are currently in development. Check back soon or proceed with a Quant study.
+                    </TextV2>
+                  </Flex>
+                )}
+              </Flex>
+
+              {/* Action Buttons */}
+              <Flex 
+                direction="row" 
+                justify="flex-end" 
+                gap="x3"
+                style={{ 
+                  padding: "24px 32px", 
+                  backgroundColor: "#f9fafb", 
+                  borderTop: "1px solid #e5e7eb"
+                }}
               >
-                Cancel
-              </button>
+                <ButtonV2
+                  variant="secondary"
+                  size="medium"
+                  onClick={() => navigate(`/projects/${projectId}`)}
+                >
+                  Cancel
+                </ButtonV2>
+              </Flex>
             </div>
-          </div>
+          </Flex>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </Flex>
+    </Flex>
   )
 }
 

@@ -1,45 +1,41 @@
-import { useState, useMemo, useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useState, useMemo } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import Header from '../components/Header'
-import Footer from '../components/Footer'
+import { SelectV2, TableV2, TableV2Row, TableV2Header, TableV2Cell, BadgeV2, ButtonV2, Icon, TextV2, TabsV2, Flex, ModalV2 } from '@stagwell-marketing-cloud/smc-components'
 import { mockProjects, projectStudies, mockRespondents } from '../data/mockData'
 import { useApp } from '../context/AppContext'
+
+type FilterOption = { value: string; label: string }
 
 type OverviewTab = 'overview' | 'user-level' | 'theme-level' | 'question-level'
 
 const OverviewPage = () => {
   const { projectId, studyId } = useParams<{ projectId: string; studyId: string }>()
+  const navigate = useNavigate()
   const { themeData, totalResponses, questions } = useApp()
   const [activeTab, setActiveTab] = useState<OverviewTab>('overview')
   const [expandedQuestions, setExpandedQuestions] = useState<Set<number>>(new Set([1]))
   const [expandedThemes, setExpandedThemes] = useState<Set<string>>(new Set())
   const [expandedRespondents, setExpandedRespondents] = useState<Set<string>>(new Set())
   const [themeSentimentFilter, setThemeSentimentFilter] = useState<string>('all')
-  const [isThemeSentimentDropdownOpen, setIsThemeSentimentDropdownOpen] = useState(false)
+  const [selectedQuestionForResponses, setSelectedQuestionForResponses] = useState<number | null>(null)
   
   // Filter states for User Level tab
   const [genderFilter, setGenderFilter] = useState<string>('all')
   const [ageFilter, setAgeFilter] = useState<string>('all')
   const [locationFilter, setLocationFilter] = useState<string>('all')
   const [sentimentFilter, setSentimentFilter] = useState<string>('all')
-  const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false)
-  const [isAgeDropdownOpen, setIsAgeDropdownOpen] = useState(false)
-  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false)
-  const [isSentimentDropdownOpen, setIsSentimentDropdownOpen] = useState(false)
 
   const project = mockProjects.find(p => p.id === projectId)
   const study = projectId && studyId ? projectStudies[projectId]?.find(s => s.id === studyId) : null
 
   if (!project || !study) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <Header />
-        <main className="flex-grow flex items-center justify-center text-gray-600">
-          Study not found.
-        </main>
-        <Footer />
-      </div>
+      <Flex direction="column" style={{ minHeight: "100vh", backgroundColor: "#f9fafb" }}>
+        <Flex direction="column" flex="1" align="center" justify="center" style={{ color: "#4b5563" }}>
+          <TextV2 variant="body2">Study not found.</TextV2>
+        </Flex>
+      </Flex>
     )
   }
 
@@ -72,16 +68,33 @@ const OverviewPage = () => {
   const uniqueLocations = useMemo(() => Array.from(new Set(mockRespondents.map(r => r.location))), [])
   const uniqueSentiments = useMemo(() => Array.from(new Set(mockRespondents.map(r => r.sentiment))), [])
 
-  // Filter respondents based on selected filters
-  const filteredRespondents = useMemo(() => {
-    return mockRespondents.filter(respondent => {
-      if (genderFilter !== 'all' && respondent.gender !== genderFilter) return false
-      if (ageFilter !== 'all' && respondent.age.toString() !== ageFilter) return false
-      if (locationFilter !== 'all' && respondent.location !== locationFilter) return false
-      if (sentimentFilter !== 'all' && respondent.sentiment !== sentimentFilter) return false
-      return true
-    })
-  }, [genderFilter, ageFilter, locationFilter, sentimentFilter])
+  // Prepare filter options for SelectV2
+  const genderOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Genders' },
+    ...uniqueGenders.map(g => ({ value: g, label: g }))
+  ], [uniqueGenders])
+
+  const ageOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Ages' },
+    ...uniqueAges.map(a => ({ value: a, label: a }))
+  ], [uniqueAges])
+
+  const locationOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Locations' },
+    ...uniqueLocations.map(l => ({ value: l, label: l }))
+  ], [uniqueLocations])
+
+  const sentimentOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Sentiments' },
+    ...uniqueSentiments.map(s => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) }))
+  ], [uniqueSentiments])
+
+  const themeSentimentOptions: FilterOption[] = [
+    { value: 'all', label: 'All Sentiments' },
+    { value: 'positive', label: 'Positive' },
+    { value: 'neutral', label: 'Neutral' },
+    { value: 'negative', label: 'Negative' }
+  ]
 
   // Calculate theme-level statistics
   const totalThemesCount = themeData.length
@@ -96,103 +109,100 @@ const OverviewPage = () => {
     })
   }, [themeData, themeSentimentFilter])
 
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement
-      // Don't close if clicking inside a dropdown or its button
-      if (target.closest('.filter-dropdown')) {
-        return
-      }
-      setIsGenderDropdownOpen(false)
-      setIsAgeDropdownOpen(false)
-      setIsLocationDropdownOpen(false)
-      setIsSentimentDropdownOpen(false)
-      setIsThemeSentimentDropdownOpen(false)
-    }
-    
-    if (isGenderDropdownOpen || isAgeDropdownOpen || isLocationDropdownOpen || isSentimentDropdownOpen || isThemeSentimentDropdownOpen) {
-      // Use setTimeout to avoid immediate closure
-      setTimeout(() => {
-        document.addEventListener('click', handleClickOutside)
-      }, 0)
-      return () => document.removeEventListener('click', handleClickOutside)
-    }
-  }, [isGenderDropdownOpen, isAgeDropdownOpen, isLocationDropdownOpen, isSentimentDropdownOpen, isThemeSentimentDropdownOpen])
+  // Filter respondents based on selected filters
+  const filteredRespondents = useMemo(() => {
+    return mockRespondents.filter(respondent => {
+      if (genderFilter !== 'all' && respondent.gender !== genderFilter) return false
+      if (ageFilter !== 'all' && respondent.age.toString() !== ageFilter) return false
+      if (locationFilter !== 'all' && respondent.location !== locationFilter) return false
+      if (sentimentFilter !== 'all' && respondent.sentiment !== sentimentFilter) return false
+      return true
+    })
+  }, [genderFilter, ageFilter, locationFilter, sentimentFilter])
+
+  // Get selected filter options
+  const selectedGenderOption = genderOptions.find(opt => opt.value === genderFilter) || genderOptions[0]
+  const selectedAgeOption = ageOptions.find(opt => opt.value === ageFilter) || ageOptions[0]
+  const selectedLocationOption = locationOptions.find(opt => opt.value === locationFilter) || locationOptions[0]
+  const selectedSentimentOption = sentimentOptions.find(opt => opt.value === sentimentFilter) || sentimentOptions[0]
+  const selectedThemeSentimentOption = themeSentimentOptions.find(opt => opt.value === themeSentimentFilter) || themeSentimentOptions[0]
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <Header />
-      <main className="flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Breadcrumbs */}
-          <div className="mb-4">
-            <div className="text-gray-600 hover:text-gray-900 flex items-center space-x-1">
-              <Link to="/projects" className="flex items-center space-x-1 hover:text-gray-900">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span>Projects</span>
-              </Link>
-              <span className="mx-2">/</span>
-              <Link to={`/projects/${project.id}`} className="text-gray-600 hover:text-gray-900">
-                {project.name}
-              </Link>
-              <span className="mx-2">/</span>
-              <Link to={`/projects/${project.id}/studies/${study.id}`} className="text-gray-900 hover:text-gray-700">
-                {study.name}
-              </Link>
-            </div>
-          </div>
+    <Flex direction="column" style={{ minHeight: "100vh", backgroundColor: "#f8fafc" }}>
+      <Flex direction="column" flex="1">
+        {/* Study Header - Matching CodeframeReviewPage style */}
+        <div style={{ 
+          backgroundColor: "#f8fafc",
+          padding: "24px 32px",
+        }}>
+          <div style={{ maxWidth: "1400px", margin: "0 auto" }}>
+            {/* Main Card Container */}
+            <div style={{
+              backgroundColor: "white",
+              borderRadius: "12px",
+              padding: "24px",
+              boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
+              border: "0.5px solid #e5e7eb"
+            }}>
+              {/* Main Header Row */}
+              <Flex direction="row" align="center" justify="space-between" gap="x4" style={{ flexWrap: "wrap", minHeight: "48px" }}>
+                {/* Left: Title Section */}
+                <Flex direction="row" align="center" gap="x3" flex="1" style={{ minWidth: "300px" }}>
+                  <Flex
+                    direction="row"
+                    align="center"
+                    justify="center"
+                    style={{
+                      width: "48px",
+                      height: "48px",
+                      borderRadius: "12px",
+                      backgroundColor: "#eff6ff",
+                      color: "#3b82f6",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon name="dashboard" style={{ fontSize: "24px" }} />
+                  </Flex>
+                  <Flex direction="column" gap="x1" style={{ minWidth: 0 }}>
+                    <TextV2 variant="heading2" style={{ fontWeight: 700, color: "#0f172a" }}>
+                      {study.name}
+                    </TextV2>
+                  </Flex>
+                </Flex>
 
-          {/* Study Header */}
-          <div className="mb-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">{study.name}</h1>
-            
-            {/* Tabs */}
-            <div className="flex space-x-1 border-b border-gray-200">
-              <button
-                onClick={() => setActiveTab('overview')}
-                className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
-                  activeTab === 'overview'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => setActiveTab('user-level')}
-                className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
-                  activeTab === 'user-level'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                User Level
-              </button>
-              <button
-                onClick={() => setActiveTab('theme-level')}
-                className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
-                  activeTab === 'theme-level'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                Theme Level
-              </button>
-              <button
-                onClick={() => setActiveTab('question-level')}
-                className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
-                  activeTab === 'question-level'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                Question Level
-              </button>
+                {/* Right: Tabs and Button */}
+                <Flex direction="row" align="center" gap="x3" style={{ flexShrink: 0 }}>
+                  <TabsV2
+                    variant="block"
+                    size="medium"
+                    tabs={[
+                      { key: 'overview', text: 'Overview' },
+                      { key: 'user-level', text: 'User Level' },
+                      { key: 'theme-level', text: 'Theme Level' },
+                      { key: 'question-level', text: 'Question Level' },
+                    ]}
+                    selectedTabKey={activeTab}
+                    onChange={(key) => setActiveTab(key as OverviewTab)}
+                  />
+                  <ButtonV2 
+                    variant="primary" 
+                    size="medium" 
+                    startIcon="auto_awesome"
+                    onClick={() => {
+                      if (projectId && studyId) {
+                        navigate(`/projects/${projectId}/studies/${studyId}/codeframe-review`)
+                      }
+                    }}
+                  >
+                    Inductive themes
+                  </ButtonV2>
+                </Flex>
+              </Flex>
             </div>
           </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
 
           {/* Overview Tab Content */}
           {activeTab === 'overview' && (
@@ -201,38 +211,38 @@ const OverviewPage = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 {/* Total Responses */}
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-sm font-medium text-gray-600">Total Responses</h3>
-                  </div>
-                  <p className="text-3xl font-bold text-gray-900">{totalResponses.toLocaleString()}</p>
-                  <p className="text-xs text-gray-500 mt-1">Successfully Analyzed</p>
+                  <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "8px" }}>
+                    <TextV2 variant="label3" style={{ color: "#4b5563" }}>Total Responses</TextV2>
+                  </Flex>
+                  <TextV2 variant="display3" style={{ fontWeight: 700 }}>{totalResponses.toLocaleString()}</TextV2>
+                  <TextV2 variant="label3" style={{ color: "#6b7280", marginTop: "4px" }}>Successfully Analyzed</TextV2>
                 </div>
 
                 {/* Themes Identified */}
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-sm font-medium text-gray-600">Themes Identified</h3>
-                  </div>
-                  <p className="text-3xl font-bold text-gray-900">{totalThemes}</p>
-                  <p className="text-xs text-gray-500 mt-1">From codeframe</p>
+                  <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "8px" }}>
+                    <TextV2 variant="label3" style={{ color: "#4b5563" }}>Themes Identified</TextV2>
+                  </Flex>
+                  <TextV2 variant="display3" style={{ fontWeight: 700 }}>{totalThemes}</TextV2>
+                  <TextV2 variant="label3" style={{ color: "#6b7280", marginTop: "4px" }}>From codeframe</TextV2>
                 </div>
 
                 {/* Avg Sentiment */}
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200 bg-green-50">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-sm font-medium text-gray-600">Avg Sentiment</h3>
-                  </div>
-                  <p className="text-3xl font-bold text-gray-900">{avgSentiment}</p>
-                  <p className="text-xs text-gray-500 mt-1">{positiveRate}% positive rate</p>
+                  <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "8px" }}>
+                    <TextV2 variant="label3" style={{ color: "#4b5563" }}>Avg Sentiment</TextV2>
+                  </Flex>
+                  <TextV2 variant="display3" style={{ fontWeight: 700 }}>{avgSentiment}</TextV2>
+                  <TextV2 variant="label3" style={{ color: "#6b7280", marginTop: "4px" }}>{positiveRate}% positive rate</TextV2>
                 </div>
 
                 {/* Confidence Score */}
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-sm font-medium text-gray-600">Confidence Score</h3>
-                  </div>
-                  <p className="text-3xl font-bold text-gray-900">{confidenceScore}%</p>
-                  <p className="text-xs text-gray-500 mt-1">AI Classification</p>
+                  <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "8px" }}>
+                    <TextV2 variant="label3" style={{ color: "#4b5563" }}>Confidence Score</TextV2>
+                  </Flex>
+                  <TextV2 variant="display3" style={{ fontWeight: 700 }}>{confidenceScore}%</TextV2>
+                  <TextV2 variant="label3" style={{ color: "#6b7280", marginTop: "4px" }}>AI Classification</TextV2>
                 </div>
               </div>
 
@@ -241,9 +251,9 @@ const OverviewPage = () => {
                 {/* Theme Distribution */}
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
                   <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-gray-900">Theme Distribution</h2>
-                    <p className="text-sm text-gray-600 mt-1">Frequency of themes across all responses</p>
-                    <p className="text-xs text-gray-500 mt-1">{themeDistributionData.length} Themes</p>
+                    <TextV2 variant="heading3" style={{ fontWeight: 600 }}>Theme Distribution</TextV2>
+                    <TextV2 variant="body3" style={{ color: "#4b5563", marginTop: "4px" }}>Frequency of themes across all responses</TextV2>
+                    <TextV2 variant="label3" style={{ color: "#6b7280", marginTop: "4px" }}>{themeDistributionData.length} Themes</TextV2>
                   </div>
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={themeDistributionData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
@@ -269,9 +279,9 @@ const OverviewPage = () => {
                 {/* Sentiment Distribution */}
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
                   <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-gray-900">Sentiment Distribution</h2>
-                    <p className="text-sm text-gray-600 mt-1">Overall sentiment across all responses</p>
-                    <p className="text-xs text-gray-500 mt-1">{totalResponses.toLocaleString()} Total</p>
+                    <TextV2 variant="heading3" style={{ fontWeight: 600 }}>Sentiment Distribution</TextV2>
+                    <TextV2 variant="body3" style={{ color: "#4b5563", marginTop: "4px" }}>Overall sentiment across all responses</TextV2>
+                    <TextV2 variant="label3" style={{ color: "#6b7280", marginTop: "4px" }}>{totalResponses.toLocaleString()} Total</TextV2>
                   </div>
                   <div className="flex items-center justify-center">
                     <ResponsiveContainer width="100%" height={300}>
@@ -301,15 +311,15 @@ const OverviewPage = () => {
                             className="w-3 h-3 rounded-full" 
                             style={{ backgroundColor: item.color }}
                           />
-                          <span className="text-sm font-medium text-gray-900">{item.name}</span>
+                          <TextV2 variant="body3" style={{ fontWeight: 500 }}>{item.name}</TextV2>
                         </div>
                         <div className="flex items-center space-x-4">
-                          <span className="text-sm text-gray-600">
+                          <TextV2 variant="body3" style={{ color: "#4b5563" }}>
                             {item.value.toLocaleString()} responses
-                          </span>
-                          <span className="text-sm font-semibold text-gray-900">
+                          </TextV2>
+                          <TextV2 variant="body3" style={{ fontWeight: 600 }}>
                             {item.percentage}%
-                          </span>
+                          </TextV2>
                           {item.name === 'Positive' && (
                             <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -336,29 +346,29 @@ const OverviewPage = () => {
 
           {/* User Level Tab Content */}
           {activeTab === 'user-level' && (
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 w-full">
               <div className="p-6 border-b border-gray-200">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Respondent-Level Analysis</h2>
-                <p className="text-sm text-gray-600">Individual respondent insights including demographics, themes, and sentiment.</p>
+                <TextV2 variant="display2" style={{ fontWeight: 700, marginBottom: "8px" }}>Respondent-Level Analysis</TextV2>
+                <TextV2 variant="body3" style={{ color: "#4b5563" }}>Individual respondent insights including demographics, themes, and sentiment.</TextV2>
               </div>
 
               {/* Summary Statistics */}
               <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-200">
                 <div>
-                  <h3 className="text-sm font-medium text-gray-600 mb-1">Total Respondents</h3>
-                  <p className="text-2xl font-bold text-gray-900">{filteredRespondents.length}</p>
+                  <TextV2 variant="label3" style={{ color: "#4b5563", marginBottom: "4px" }}>Total Respondents</TextV2>
+                  <TextV2 variant="display2" style={{ fontWeight: 700 }}>{filteredRespondents.length}</TextV2>
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-gray-600 mb-1">Avg Responses per User</h3>
-                  <p className="text-2xl font-bold text-gray-900">
+                  <TextV2 variant="label3" style={{ color: "#4b5563", marginBottom: "4px" }}>Avg Responses per User</TextV2>
+                  <TextV2 variant="display2" style={{ fontWeight: 700 }}>
                     {filteredRespondents.length > 0 
                       ? (filteredRespondents.reduce((sum, r) => sum + r.responses, 0) / filteredRespondents.length).toFixed(1)
                       : '0.0'}
-                  </p>
+                  </TextV2>
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-gray-600 mb-1">Most Common Theme</h3>
-                  <p className="text-2xl font-bold text-gray-900">
+                  <TextV2 variant="label3" style={{ color: "#4b5563", marginBottom: "4px" }}>Most Common Theme</TextV2>
+                  <TextV2 variant="display2" style={{ fontWeight: 700 }}>
                     {(() => {
                       if (filteredRespondents.length === 0) return 'N/A'
                       const themeCounts: Record<string, number> = {}
@@ -367,233 +377,135 @@ const OverviewPage = () => {
                       })
                       return Object.entries(themeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A'
                     })()}
-                  </p>
+                  </TextV2>
                 </div>
               </div>
 
               {/* Respondent Table */}
               <div className="p-6 overflow-x-auto">
-                <table className="w-full">
+                <TableV2>
                   <thead>
-                    <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Respondent ID</th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">
-                        <div className="relative filter-dropdown">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setIsGenderDropdownOpen(!isGenderDropdownOpen)
-                              setIsAgeDropdownOpen(false)
-                              setIsLocationDropdownOpen(false)
-                              setIsSentimentDropdownOpen(false)
+                    <TableV2Row header>
+                      <TableV2Header>Respondent ID</TableV2Header>
+                      <TableV2Header>
+                        <div style={{ minWidth: '150px' }}>
+                          <SelectV2<FilterOption>
+                            value={selectedGenderOption}
+                            onChange={(option) => {
+                              const selected = Array.isArray(option) ? option[0] : option
+                              if (selected) {
+                                setGenderFilter(selected.value)
+                              }
                             }}
-                            className="flex items-center space-x-1 hover:text-gray-900"
-                          >
-                            <span>{genderFilter === 'all' ? 'All Genders' : genderFilter}</span>
-                            <svg className={`w-4 h-4 text-gray-400 transition-transform ${isGenderDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-                          {isGenderDropdownOpen && (
-                            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                onClick={() => {
-                                  setGenderFilter('all')
-                                  setIsGenderDropdownOpen(false)
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${genderFilter === 'all' ? 'bg-gray-50 font-medium' : ''}`}
-                              >
-                                All Genders
-                              </button>
-                              {uniqueGenders.map(gender => (
-                                <button
-                                  key={gender}
-                                  onClick={() => {
-                                    setGenderFilter(gender)
-                                    setIsGenderDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${genderFilter === gender ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  {gender}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                            options={genderOptions}
+                            placeholder="Gender"
+                            size="small"
+                            isSearchable={false}
+                          />
                         </div>
-                      </th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">
-                        <div className="relative filter-dropdown">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setIsAgeDropdownOpen(!isAgeDropdownOpen)
-                              setIsGenderDropdownOpen(false)
-                              setIsLocationDropdownOpen(false)
-                              setIsSentimentDropdownOpen(false)
+                      </TableV2Header>
+                      <TableV2Header>
+                        <div style={{ minWidth: '120px' }}>
+                          <SelectV2<FilterOption>
+                            value={selectedAgeOption}
+                            onChange={(option) => {
+                              const selected = Array.isArray(option) ? option[0] : option
+                              if (selected) {
+                                setAgeFilter(selected.value)
+                              }
                             }}
-                            className="flex items-center space-x-1 hover:text-gray-900"
-                          >
-                            <span>{ageFilter === 'all' ? 'All Ages' : ageFilter}</span>
-                            <svg className={`w-4 h-4 text-gray-400 transition-transform ${isAgeDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-                          {isAgeDropdownOpen && (
-                            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[120px] max-h-60 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                onClick={() => {
-                                  setAgeFilter('all')
-                                  setIsAgeDropdownOpen(false)
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${ageFilter === 'all' ? 'bg-gray-50 font-medium' : ''}`}
-                              >
-                                All Ages
-                              </button>
-                              {uniqueAges.map(age => (
-                                <button
-                                  key={age}
-                                  onClick={() => {
-                                    setAgeFilter(age)
-                                    setIsAgeDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${ageFilter === age ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  {age}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                            options={ageOptions}
+                            placeholder="Age"
+                            size="small"
+                            isSearchable={false}
+                          />
                         </div>
-                      </th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">
-                        <div className="relative filter-dropdown">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setIsLocationDropdownOpen(!isLocationDropdownOpen)
-                              setIsGenderDropdownOpen(false)
-                              setIsAgeDropdownOpen(false)
-                              setIsSentimentDropdownOpen(false)
+                      </TableV2Header>
+                      <TableV2Header>
+                        <div style={{ minWidth: '150px' }}>
+                          <SelectV2<FilterOption>
+                            value={selectedLocationOption}
+                            onChange={(option) => {
+                              const selected = Array.isArray(option) ? option[0] : option
+                              if (selected) {
+                                setLocationFilter(selected.value)
+                              }
                             }}
-                            className="flex items-center space-x-1 hover:text-gray-900"
-                          >
-                            <span>{locationFilter === 'all' ? 'All Locations' : locationFilter}</span>
-                            <svg className={`w-4 h-4 text-gray-400 transition-transform ${isLocationDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-                          {isLocationDropdownOpen && (
-                            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                onClick={() => {
-                                  setLocationFilter('all')
-                                  setIsLocationDropdownOpen(false)
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${locationFilter === 'all' ? 'bg-gray-50 font-medium' : ''}`}
-                              >
-                                All Locations
-                              </button>
-                              {uniqueLocations.map(location => (
-                                <button
-                                  key={location}
-                                  onClick={() => {
-                                    setLocationFilter(location)
-                                    setIsLocationDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${locationFilter === location ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  {location}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                            options={locationOptions}
+                            placeholder="Location"
+                            size="small"
+                            isSearchable={false}
+                          />
                         </div>
-                      </th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Responses</th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Dominant Theme</th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">
-                        <div className="relative filter-dropdown">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setIsSentimentDropdownOpen(!isSentimentDropdownOpen)
-                              setIsGenderDropdownOpen(false)
-                              setIsAgeDropdownOpen(false)
-                              setIsLocationDropdownOpen(false)
+                      </TableV2Header>
+                      <TableV2Header>Responses</TableV2Header>
+                      <TableV2Header>Dominant Theme</TableV2Header>
+                      <TableV2Header>
+                        <div style={{ minWidth: '150px' }}>
+                          <SelectV2<FilterOption>
+                            value={selectedSentimentOption}
+                            onChange={(option) => {
+                              const selected = Array.isArray(option) ? option[0] : option
+                              if (selected) {
+                                setSentimentFilter(selected.value)
+                              }
                             }}
-                            className="flex items-center space-x-1 hover:text-gray-900"
-                          >
-                            <span>{sentimentFilter === 'all' ? 'All Sentiments' : sentimentFilter.charAt(0).toUpperCase() + sentimentFilter.slice(1)}</span>
-                            <svg className={`w-4 h-4 text-gray-400 transition-transform ${isSentimentDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-                          {isSentimentDropdownOpen && (
-                            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                onClick={() => {
-                                  setSentimentFilter('all')
-                                  setIsSentimentDropdownOpen(false)
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${sentimentFilter === 'all' ? 'bg-gray-50 font-medium' : ''}`}
-                              >
-                                All Sentiments
-                              </button>
-                              {uniqueSentiments.map(sentiment => (
-                                <button
-                                  key={sentiment}
-                                  onClick={() => {
-                                    setSentimentFilter(sentiment)
-                                    setIsSentimentDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${sentimentFilter === sentiment ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  {sentiment.charAt(0).toUpperCase() + sentiment.slice(1)}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                            options={sentimentOptions}
+                            placeholder="Sentiment"
+                            size="small"
+                            isSearchable={false}
+                          />
                         </div>
-                      </th>
-                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Actions</th>
-                    </tr>
+                      </TableV2Header>
+                      <TableV2Header>Actions</TableV2Header>
+                    </TableV2Row>
                   </thead>
                   <tbody>
                     {filteredRespondents.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="py-8 text-center text-gray-500">
+                      <TableV2Row>
+                        <TableV2Cell colSpan={8} style={{ textAlign: 'center', padding: '32px', color: '#6b7280' }}>
                           No respondents match the selected filters.
-                        </td>
-                      </tr>
+                        </TableV2Cell>
+                      </TableV2Row>
                     ) : (
                       filteredRespondents.map((respondent) => {
                         const isExpanded = expandedRespondents.has(respondent.id)
+                        const sentimentStatusMap: Record<string, 'success' | 'warning' | 'danger'> = {
+                          positive: 'success',
+                          neutral: 'warning',
+                          negative: 'danger',
+                        }
                         return (
                           <>
-                            <tr key={respondent.id} className="border-b border-gray-100 hover:bg-gray-50">
-                              <td className="py-3 px-4 text-sm font-medium text-gray-900">{respondent.id}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{respondent.gender}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{respondent.age}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{respondent.location}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{respondent.responses}</td>
-                              <td className="py-3 px-4">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                  {respondent.theme}
-                                </span>
-                              </td>
-                              <td className="py-3 px-4">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                  respondent.sentiment === 'positive' 
-                                    ? 'bg-green-100 text-green-800' 
-                                    : respondent.sentiment === 'negative'
-                                    ? 'bg-red-100 text-red-800'
-                                    : 'bg-gray-100 text-gray-800'
-                                }`}>
-                                  {respondent.sentiment.charAt(0).toUpperCase() + respondent.sentiment.slice(1)}
-                                </span>
-                              </td>
-                              <td className="py-3 px-4">
-                                <button
+                            <TableV2Row key={respondent.id}>
+                              <TableV2Cell>
+                                <TextV2 variant="body2" style={{ fontWeight: 500 }}>{respondent.id}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{respondent.gender}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{respondent.age}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{respondent.location}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{respondent.responses}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <BadgeV2 label={respondent.theme} variant="outlined" />
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <BadgeV2
+                                  label={respondent.sentiment.charAt(0).toUpperCase() + respondent.sentiment.slice(1)}
+                                  status={sentimentStatusMap[respondent.sentiment] || 'warning'}
+                                />
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <ButtonV2
+                                  variant="tertiary"
+                                  size="small"
                                   onClick={() => {
                                     const newExpanded = new Set(expandedRespondents)
                                     if (isExpanded) {
@@ -603,85 +515,74 @@ const OverviewPage = () => {
                                     }
                                     setExpandedRespondents(newExpanded)
                                   }}
-                                  className="text-sm text-primary hover:text-primary-dark font-medium flex items-center space-x-1"
                                 >
-                                  <span>{isExpanded ? 'Hide' : 'View Details'}</span>
-                                  <svg
-                                    className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                  </svg>
-                                </button>
-                              </td>
-                            </tr>
+                                  {isExpanded ? 'Hide' : 'View Details'}
+                                  <Icon name={isExpanded ? 'expand_less' : 'expand_more'} />
+                                </ButtonV2>
+                              </TableV2Cell>
+                            </TableV2Row>
                             {isExpanded && respondent.responseDetails && respondent.responseDetails.length > 0 && (
-                              <tr>
-                                <td colSpan={8} className="px-6 py-6 bg-gray-50 border-b border-gray-200">
-                                  <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                                    <div className="overflow-x-auto">
-                                      <table className="w-full">
+                              <TableV2Row>
+                                <TableV2Cell colSpan={8} style={{ padding: '24px', backgroundColor: '#f9fafb' }}>
+                                  <div style={{ backgroundColor: 'white', borderRadius: '8px', border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+                                    <div style={{ overflowX: 'auto' }}>
+                                      <TableV2>
                                         <thead>
-                                          <tr className="border-b border-gray-200 bg-gray-50">
-                                            <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Question</th>
-                                            <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Text</th>
-                                            <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Theme</th>
-                                            <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Sentiment</th>
-                                          </tr>
+                                          <TableV2Row header>
+                                            <TableV2Header>Question</TableV2Header>
+                                            <TableV2Header>Text</TableV2Header>
+                                            <TableV2Header>Theme</TableV2Header>
+                                            <TableV2Header>Sentiment</TableV2Header>
+                                          </TableV2Row>
                                         </thead>
                                         <tbody>
                                           {respondent.responseDetails.map((detail, index) => {
                                             const question = questions.find(q => q.id === detail.questionId)
                                             return (
-                                              <tr key={index} className="border-b border-gray-100 hover:bg-gray-50">
-                                                <td className="py-3 px-4 text-sm font-medium text-gray-900">
-                                                  {question ? question.question : `Q${detail.questionId}`}
-                                                </td>
-                                                <td className="py-3 px-4 text-sm text-gray-700">{detail.text}</td>
-                                              <td className="py-3 px-4">
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                                  {detail.theme}
-                                                </span>
-                                              </td>
-                                              <td className="py-3 px-4">
-                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                                  detail.sentiment === 'positive'
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : detail.sentiment === 'negative'
-                                                    ? 'bg-red-100 text-red-800'
-                                                    : 'bg-blue-100 text-blue-800'
-                                                }`}>
-                                                  {detail.sentiment.charAt(0).toUpperCase() + detail.sentiment.slice(1)}
-                                                </span>
-                                              </td>
-                                            </tr>
+                                              <TableV2Row key={index}>
+                                                <TableV2Cell>
+                                                  <TextV2 variant="body2" style={{ fontWeight: 500 }}>
+                                                    {question ? question.question : `Q${detail.questionId}`}
+                                                  </TextV2>
+                                                </TableV2Cell>
+                                                <TableV2Cell>
+                                                  <TextV2 variant="body2">{detail.text}</TextV2>
+                                                </TableV2Cell>
+                                                <TableV2Cell>
+                                                  <BadgeV2 label={detail.theme} variant="outlined" />
+                                                </TableV2Cell>
+                                                <TableV2Cell>
+                                                  <BadgeV2
+                                                    label={detail.sentiment.charAt(0).toUpperCase() + detail.sentiment.slice(1)}
+                                                    status={sentimentStatusMap[detail.sentiment] || 'info'}
+                                                  />
+                                                </TableV2Cell>
+                                              </TableV2Row>
                                             )
                                           })}
                                         </tbody>
-                                      </table>
+                                      </TableV2>
                                     </div>
                                   </div>
-                                </td>
-                              </tr>
+                                </TableV2Cell>
+                              </TableV2Row>
                             )}
                           </>
                         )
                       })
                     )}
                   </tbody>
-                </table>
+                </TableV2>
               </div>
             </div>
           )}
 
           {/* Question Level Tab Content */}
           {activeTab === 'question-level' && (
-            <div className="space-y-4">
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Question-Level Analysis</h2>
-                <p className="text-sm text-gray-600">Theme distribution and sentiment analysis for each survey question.</p>
+            <div className="space-y-4 w-full">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 w-full">
+                <TextV2 variant="display2" style={{ fontWeight: 700, marginBottom: "8px" }}>Question-Level Analysis</TextV2>
+                <TextV2 variant="body3" style={{ color: "#4b5563" }}>Theme distribution and sentiment analysis for each survey question.</TextV2>
               </div>
 
               {/* Question Cards */}
@@ -692,9 +593,10 @@ const OverviewPage = () => {
                   : 0
 
                 return (
-                  <div key={question.id} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  <div key={question.id} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
                     {/* Question Header */}
-                    <button
+                    <ButtonV2
+                      variant="ghost"
                       onClick={() => {
                         const newExpanded = new Set(expandedQuestions)
                         if (isExpanded) {
@@ -704,238 +606,415 @@ const OverviewPage = () => {
                         }
                         setExpandedQuestions(newExpanded)
                       }}
-                      className="w-full p-6 flex items-center justify-between hover:bg-gray-50 transition-colors text-left"
+                      aria-label={isExpanded ? `Collapse question ${question.id}` : `Expand question ${question.id}`}
+                      aria-expanded={isExpanded}
+                      style={{ width: "100%", padding: "28px 24px", justifyContent: "space-between", textAlign: "left", minHeight: "100px" }}
                     >
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-4 mb-2">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            Q{question.id}: {question.question}
-                          </h3>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                          <span className="text-sm text-gray-600">{question.responses.toLocaleString()} responses</span>
-                          <div className="flex items-center space-x-3">
-                            <span className="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium bg-green-50 text-green-700">
-                              {question.positive.percentage}% Positive
-                            </span>
-                            <span className="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium bg-gray-50 text-gray-700">
-                              {question.neutral.percentage}% Neutral
-                            </span>
-                            <span className="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium bg-red-50 text-red-700">
-                              {question.negative.percentage}% Negative
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <svg
-                        className={`w-5 h-5 text-gray-400 transition-transform flex-shrink-0 ${isExpanded ? 'rotate-180' : ''}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
+                      <Flex direction="column" flex="1" gap="x3" style={{ width: "100%" }}>
+                        <TextV2 variant="heading3" style={{ fontWeight: 600, fontSize: "18px", lineHeight: "1.5", color: "#111827" }}>
+                          Q{question.id}: {question.question}
+                        </TextV2>
+                        <Flex direction="row" align="center" justify="space-between" gap="x4" style={{ width: "100%", marginTop: "4px" }}>
+                          <TextV2 variant="body2" style={{ color: "#6b7280", fontSize: "14px", fontWeight: 400 }}>
+                            {question.responses.toLocaleString()} responses
+                          </TextV2>
+                          <Flex direction="row" align="center" gap="x2" style={{ flexShrink: 0 }}>
+                            <BadgeV2 
+                              label={`${question.positive.percentage}% Positive`} 
+                              status="success"
+                              variant="filled"
+                            />
+                            <BadgeV2 
+                              label={`${question.neutral.percentage}% Neutral`} 
+                              status="neutral"
+                              variant="filled"
+                            />
+                            <BadgeV2 
+                              label={`${question.negative.percentage}% Negative`} 
+                              status="danger"
+                              variant="filled"
+                            />
+                          </Flex>
+                          <Icon 
+                            name="expand_more" 
+                            style={{ 
+                              fontSize: "20px", 
+                              color: "#9ca3af",
+                              transform: isExpanded ? "rotate(180deg)" : "none",
+                              transition: "transform 0.2s",
+                              flexShrink: 0,
+                              marginLeft: "8px"
+                            }} 
+                          />
+                        </Flex>
+                      </Flex>
+                    </ButtonV2>
 
                     {/* Expanded Content */}
                     {isExpanded && (
                       <div className="px-6 pb-6 space-y-6 border-t border-gray-200">
-                        {/* Theme Distribution */}
-                        {question.themeDistribution && question.themeDistribution.length > 0 && (
-                          <div>
-                            <h4 className="text-sm font-semibold text-gray-900 mb-4">Theme Distribution</h4>
-                            <div className="space-y-3">
-                              {question.themeDistribution.map((theme, index) => (
-                                <div key={index}>
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="text-sm font-medium text-gray-700">{theme.theme}</span>
-                                    <span className="text-sm text-gray-600">
-                                      {theme.count.toLocaleString()} ({theme.percentage}%)
-                                    </span>
-                                  </div>
-                                  <div className="w-full bg-gray-200 rounded-full h-3">
-                                    <div
-                                      className="bg-primary h-3 rounded-full transition-all"
-                                      style={{ width: `${(theme.count / maxThemeCount) * 100}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Sentiment Breakdown */}
+                        {/* Sentiment Breakdown - Semi-circular Gauge */}
                         <div>
-                          <h4 className="text-sm font-semibold text-gray-900 mb-4">Sentiment Breakdown</h4>
-                          <div className="grid grid-cols-3 gap-4">
-                            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                              <div className="text-sm font-medium text-green-900 mb-1">Positive</div>
-                              <div className="text-2xl font-bold text-green-700">{question.positive.percentage}%</div>
+                          <TextV2 variant="label2" style={{ fontWeight: 600, marginBottom: "20px" }}>Sentiment Breakdown</TextV2>
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "20px" }}>
+                            {/* Semi-circular Gauge Chart */}
+                            <div style={{ width: "100%", maxWidth: "400px", height: "200px", position: "relative" }}>
+                              <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                  <Pie
+                                    data={[
+                                      { name: 'Positive', value: question.positive.percentage, color: '#10b981' },
+                                      { name: 'Neutral', value: question.neutral.percentage, color: '#6b7280' },
+                                      { name: 'Negative', value: question.negative.percentage, color: '#ef4444' }
+                                    ]}
+                                    cx="50%"
+                                    cy="100%"
+                                    startAngle={180}
+                                    endAngle={0}
+                                    innerRadius={70}
+                                    outerRadius={100}
+                                    paddingAngle={2}
+                                    dataKey="value"
+                                  >
+                                    {[
+                                      { name: 'Positive', value: question.positive.percentage, color: '#10b981' },
+                                      { name: 'Neutral', value: question.neutral.percentage, color: '#6b7280' },
+                                      { name: 'Negative', value: question.negative.percentage, color: '#ef4444' }
+                                    ].map((entry, index) => (
+                                      <Cell key={`cell-${index}`} fill={entry.color} />
+                                    ))}
+                                  </Pie>
+                                </PieChart>
+                              </ResponsiveContainer>
+                              {/* Center Text - Positioned at the center of the semi-circle */}
+                              <div style={{ 
+                                position: "absolute", 
+                                bottom: "20px", 
+                                left: "50%", 
+                                transform: "translateX(-50%)",
+                                textAlign: "center",
+                                pointerEvents: "none",
+                                zIndex: 10
+                              }}>
+                                <div style={{ fontSize: "24px", fontWeight: 700, color: "#111827", lineHeight: "1.2", marginBottom: "4px" }}>
+                                  {question.responses.toLocaleString()}
+                                </div>
+                                <div style={{ fontSize: "14px", fontWeight: 500, color: "#6b7280", lineHeight: "1.2" }}>
+                                  responses
+                                </div>
+                              </div>
                             </div>
-                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                              <div className="text-sm font-medium text-gray-900 mb-1">Neutral</div>
-                              <div className="text-2xl font-bold text-gray-700">{question.neutral.percentage}%</div>
-                            </div>
-                            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                              <div className="text-sm font-medium text-red-900 mb-1">Negative</div>
-                              <div className="text-2xl font-bold text-red-700">{question.negative.percentage}%</div>
+                            {/* Legend */}
+                            <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", justifyContent: "center" }}>
+                              <Flex direction="row" align="center" gap="x3">
+                                <div style={{ width: "12px", height: "12px", backgroundColor: "#10b981", borderRadius: "2px", flexShrink: 0 }} />
+                                <TextV2 variant="body3" style={{ color: "#374151" }}>
+                                  Positive {question.positive.percentage}%
+                                </TextV2>
+                              </Flex>
+                              <Flex direction="row" align="center" gap="x3">
+                                <div style={{ width: "12px", height: "12px", backgroundColor: "#6b7280", borderRadius: "2px", flexShrink: 0 }} />
+                                <TextV2 variant="body3" style={{ color: "#374151" }}>
+                                  Neutral {question.neutral.percentage}%
+                                </TextV2>
+                              </Flex>
+                              <Flex direction="row" align="center" gap="x3">
+                                <div style={{ width: "12px", height: "12px", backgroundColor: "#ef4444", borderRadius: "2px", flexShrink: 0 }} />
+                                <TextV2 variant="body3" style={{ color: "#374151" }}>
+                                  Negative {question.negative.percentage}%
+                                </TextV2>
+                              </Flex>
                             </div>
                           </div>
                         </div>
 
-                        {/* Sample Responses */}
-                        {question.sampleResponses && question.sampleResponses.length > 0 && (
+                        {/* Theme Distribution - Horizontal Stacked Bar Chart */}
+                        {question.themeDistribution && question.themeDistribution.length > 0 && (
                           <div>
-                            <h4 className="text-sm font-semibold text-gray-900 mb-4">Sample Responses</h4>
-                            <div className="space-y-4">
-                              {question.sampleResponses.map((response, index) => (
-                                <div key={index} className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3">
-                                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                                    {response.respondentId}
-                                  </div>
-                                  <p className="text-sm text-gray-700">"{response.verbatim}"</p>
-                                  <div>
-                                    <h5 className="text-xs font-semibold text-gray-900 mb-2">Reasoning</h5>
-                                    <p className="text-sm text-gray-600">{response.reasoning}</p>
-                                  </div>
-                                </div>
-                              ))}
+                            <TextV2 variant="label2" style={{ fontWeight: 600, marginBottom: "16px" }}>Theme Distribution</TextV2>
+                            {/* Stacked Bars */}
+                            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                              {(() => {
+                                const maxMentions = Math.max(...question.themeDistribution.map(t => t.count));
+                                return question.themeDistribution.map((theme, index) => {
+                                  // Calculate sentiment counts proportionally based on question sentiment percentages
+                                  const positiveCount = Math.round(theme.count * (question.positive.percentage / 100));
+                                  const neutralCount = Math.round(theme.count * (question.neutral.percentage / 100));
+                                  const negativeCount = theme.count - positiveCount - neutralCount;
+                                  
+                                  // Calculate bar width proportional to max mentions
+                                  const barWidthPercent = (theme.count / maxMentions) * 100;
+                                  
+                                  // Calculate segment widths as percentages of the bar's total width
+                                  const positiveWidthPercent = (positiveCount / theme.count) * 100;
+                                  const neutralWidthPercent = (neutralCount / theme.count) * 100;
+                                  const negativeWidthPercent = (negativeCount / theme.count) * 100;
+                                  
+                                  return (
+                                    <div key={index} style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                                      <div style={{ minWidth: "140px", flexShrink: 0 }}>
+                                        <TextV2 variant="body3" style={{ fontWeight: 500, color: "#374151" }}>
+                                          {theme.theme}
+                                        </TextV2>
+                                      </div>
+                                      <div style={{ flex: "1", position: "relative", height: "24px" }}>
+                                        <div style={{ 
+                                          display: "flex", 
+                                          height: "100%", 
+                                          borderRadius: "4px", 
+                                          overflow: "hidden",
+                                          width: `${barWidthPercent}%`
+                                        }}>
+                                          {positiveCount > 0 && (
+                                            <div
+                                              style={{
+                                                width: `${positiveWidthPercent}%`,
+                                                backgroundColor: "#10b981",
+                                                height: "100%",
+                                              }}
+                                            />
+                                          )}
+                                          {neutralCount > 0 && (
+                                            <div
+                                              style={{
+                                                width: `${neutralWidthPercent}%`,
+                                                backgroundColor: "#6b7280",
+                                                height: "100%",
+                                              }}
+                                            />
+                                          )}
+                                          {negativeCount > 0 && (
+                                            <div
+                                              style={{
+                                                width: `${negativeWidthPercent}%`,
+                                                backgroundColor: "#ef4444",
+                                                height: "100%",
+                                              }}
+                                            />
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div style={{ minWidth: "80px", textAlign: "right", flexShrink: 0 }}>
+                                        <TextV2 variant="body3" style={{ color: "#4b5563", fontSize: "12px" }}>
+                                          {theme.count.toLocaleString()} mentions
+                                        </TextV2>
+                                      </div>
+                                    </div>
+                                  );
+                                });
+                              })()}
                             </div>
-                            <button className="mt-4 text-sm text-primary hover:text-primary-dark font-medium flex items-center space-x-1">
-                              <span>View all responses</span>
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
-                            </button>
                           </div>
                         )}
+
+                        {/* Show Evidences Button */}
+                        {question.sampleResponses && question.sampleResponses.length > 0 && (
+                          <Flex justify="center" style={{ marginTop: "24px" }}>
+                            <ButtonV2
+                              variant="secondary"
+                              size="medium"
+                              onClick={() => setSelectedQuestionForResponses(question.id)}
+                              endIcon="open_in_new"
+                              style={{ color: "#10b981" }}
+                            >
+                              Show evidences
+                            </ButtonV2>
+                          </Flex>
+                        )}
+
                       </div>
                     )}
                   </div>
                 )
               })}
+
+              {/* Responses Modal */}
+              {selectedQuestionForResponses && (() => {
+                const selectedQuestion = questions.find(q => q.id === selectedQuestionForResponses)
+                if (!selectedQuestion || !selectedQuestion.sampleResponses) return null
+                
+                return (
+                  <ModalV2
+                    isOpen={true}
+                    onClose={() => setSelectedQuestionForResponses(null)}
+                    title={`All Responses - Q${selectedQuestion.id}`}
+                    description={selectedQuestion.question}
+                    size="large"
+                    width="900px"
+                  >
+                    <div style={{ 
+                      maxHeight: "70vh", 
+                      overflowY: "auto", 
+                      padding: "8px 0"
+                    }}>
+                      <Flex direction="column" gap="x3">
+                        {selectedQuestion.sampleResponses.map((response, index) => {
+                          // Determine sentiment based on reasoning or use a default
+                          const getSentiment = (reasoning: string): 'positive' | 'neutral' | 'negative' => {
+                            const lower = reasoning.toLowerCase()
+                            if (lower.includes('positive') || lower.includes('appreciation') || lower.includes('love') || lower.includes('excellent') || lower.includes('quality') || lower.includes('great')) {
+                              return 'positive'
+                            }
+                            if (lower.includes('negative') || lower.includes('concern') || lower.includes('needs improvement') || lower.includes('issue') || lower.includes('problem')) {
+                              return 'negative'
+                            }
+                            return 'neutral'
+                          }
+                          
+                          const sentiment = getSentiment(response.reasoning)
+                          const sentimentConfig = {
+                            positive: { bg: "#ecfdf5", border: "#10b981", icon: "sentiment_satisfied", label: "Positive" },
+                            neutral: { bg: "#f3f4f6", border: "#6b7280", icon: "sentiment_neutral", label: "Neutral" },
+                            negative: { bg: "#fef2f2", border: "#ef4444", icon: "sentiment_dissatisfied", label: "Negative" }
+                          }[sentiment]
+
+                          return (
+                            <div
+                              key={index}
+                              style={{
+                                backgroundColor: sentimentConfig.bg,
+                                border: `1px solid ${sentimentConfig.border}`,
+                                borderRadius: "8px",
+                                padding: "16px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "12px"
+                              }}
+                            >
+                              {/* Sentiment Badge */}
+                              <Flex direction="row" align="center" gap="x2">
+                                <Icon name={sentimentConfig.icon} style={{ fontSize: "20px", color: sentimentConfig.border }} />
+                                <BadgeV2 
+                                  label={sentimentConfig.label} 
+                                  status={sentiment === 'positive' ? 'success' : sentiment === 'negative' ? 'danger' : 'neutral'}
+                                  variant="filled"
+                                />
+                              </Flex>
+
+                              {/* Quote */}
+                              <TextV2 variant="body2" style={{ color: "#111827", fontStyle: "italic" }}>
+                                "{response.verbatim}"
+                              </TextV2>
+
+                              {/* Reasoning */}
+                              <div style={{ 
+                                backgroundColor: "white", 
+                                borderRadius: "6px", 
+                                padding: "12px",
+                                border: "1px solid #e5e7eb"
+                              }}>
+                                <TextV2 variant="label3" style={{ fontWeight: 600, color: "#6b7280", marginBottom: "4px" }}>
+                                  Reasoning
+                                </TextV2>
+                                <TextV2 variant="body3" style={{ color: "#4b5563" }}>
+                                  {response.reasoning}
+                                </TextV2>
+                              </div>
+
+                              {/* Respondent ID */}
+                              <TextV2 variant="label3" style={{ color: "#9ca3af", fontSize: "11px" }}>
+                                {response.respondentId}
+                              </TextV2>
+                            </div>
+                          )
+                        })}
+                      </Flex>
+                    </div>
+                  </ModalV2>
+                )
+              })()}
             </div>
           )}
 
           {/* Theme Level Tab Content */}
           {activeTab === 'theme-level' && (
-            <div className="space-y-4">
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Theme-Level Analysis</h2>
-                <p className="text-sm text-gray-600">Comprehensive theme insights with mentions, sentiment, and response details.</p>
+            <div className="space-y-4 w-full">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 w-full">
+                <TextV2 variant="display2" style={{ fontWeight: 700, marginBottom: "8px" }}>Theme-Level Analysis</TextV2>
+                <TextV2 variant="body3" style={{ color: "#4b5563" }}>Comprehensive theme insights with mentions, sentiment, and response details.</TextV2>
               </div>
 
               {/* Summary Statistics */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                 <div>
-                  <h3 className="text-sm font-medium text-gray-600 mb-1">Total Themes</h3>
-                  <p className="text-2xl font-bold text-gray-900">{totalThemesCount}</p>
+                  <TextV2 variant="label3" style={{ color: "#4b5563", marginBottom: "4px" }}>Total Themes</TextV2>
+                  <TextV2 variant="display2" style={{ fontWeight: 700 }}>{totalThemesCount}</TextV2>
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-gray-600 mb-1">Total Mentions</h3>
-                  <p className="text-2xl font-bold text-gray-900">{totalMentions.toLocaleString()}</p>
+                  <TextV2 variant="label3" style={{ color: "#4b5563", marginBottom: "4px" }}>Total Mentions</TextV2>
+                  <TextV2 variant="display2" style={{ fontWeight: 700 }}>{totalMentions.toLocaleString()}</TextV2>
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-gray-600 mb-1">Avg Mentions per Theme</h3>
-                  <p className="text-2xl font-bold text-gray-900">{Math.round(avgMentionsPerTheme)}</p>
+                  <TextV2 variant="label3" style={{ color: "#4b5563", marginBottom: "4px" }}>Avg Mentions per Theme</TextV2>
+                  <TextV2 variant="display2" style={{ fontWeight: 700 }}>{Math.round(avgMentionsPerTheme)}</TextV2>
                 </div>
               </div>
 
               {/* Theme Table */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                <div className="p-6 overflow-x-auto">
-                  <table className="w-full">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden w-full">
+                <div className="p-6 overflow-x-auto w-full">
+                  <TableV2>
                     <thead>
-                      <tr className="border-b border-gray-200">
-                        <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Theme Name</th>
-                        <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Mentions</th>
-                        <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Respondents</th>
-                        <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">% of Total</th>
-                        <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">
-                          <div className="relative filter-dropdown">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setIsThemeSentimentDropdownOpen(!isThemeSentimentDropdownOpen)
+                      <TableV2Row header>
+                        <TableV2Header>Theme Name</TableV2Header>
+                        <TableV2Header>Mentions</TableV2Header>
+                        <TableV2Header>Respondents</TableV2Header>
+                        <TableV2Header>% of Total</TableV2Header>
+                        <TableV2Header>
+                          <div style={{ minWidth: '150px' }}>
+                            <SelectV2<FilterOption>
+                              value={selectedThemeSentimentOption}
+                              onChange={(option) => {
+                                const selected = Array.isArray(option) ? option[0] : option
+                                if (selected) {
+                                  setThemeSentimentFilter(selected.value)
+                                }
                               }}
-                              className="flex items-center space-x-1 hover:text-gray-900"
-                            >
-                              <span>{themeSentimentFilter === 'all' ? 'All Sentiments' : themeSentimentFilter.charAt(0).toUpperCase() + themeSentimentFilter.slice(1)}</span>
-                              <svg className={`w-4 h-4 text-gray-400 transition-transform ${isThemeSentimentDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                              </svg>
-                            </button>
-                            {isThemeSentimentDropdownOpen && (
-                              <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[150px]" onClick={(e) => e.stopPropagation()}>
-                                <button
-                                  onClick={() => {
-                                    setThemeSentimentFilter('all')
-                                    setIsThemeSentimentDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${themeSentimentFilter === 'all' ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  All Sentiments
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setThemeSentimentFilter('positive')
-                                    setIsThemeSentimentDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${themeSentimentFilter === 'positive' ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  Positive
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setThemeSentimentFilter('mixed')
-                                    setIsThemeSentimentDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${themeSentimentFilter === 'mixed' ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  Mixed
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setThemeSentimentFilter('negative')
-                                    setIsThemeSentimentDropdownOpen(false)
-                                  }}
-                                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${themeSentimentFilter === 'negative' ? 'bg-gray-50 font-medium' : ''}`}
-                                >
-                                  Negative
-                                </button>
-                              </div>
-                            )}
+                              options={themeSentimentOptions}
+                              placeholder="Filter by Sentiment"
+                              size="small"
+                              isSearchable={false}
+                            />
                           </div>
-                        </th>
-                        <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Actions</th>
-                      </tr>
+                        </TableV2Header>
+                        <TableV2Header>Actions</TableV2Header>
+                      </TableV2Row>
                     </thead>
                     <tbody>
                       {filteredThemes.map((theme) => {
                         const isExpanded = expandedThemes.has(theme.name)
                         const neutralPercentage = 100 - Math.round(theme.positive * 100) - Math.round(theme.negative * 100)
+                        const themeSentimentStatusMap: Record<string, 'success' | 'info' | 'danger'> = {
+                          positive: 'success',
+                          mixed: 'info',
+                          negative: 'danger',
+                        }
                         
                         return (
                           <>
-                            <tr key={theme.name} className="border-b border-gray-100 hover:bg-gray-50">
-                              <td className="py-3 px-4 text-sm font-medium text-gray-900">{theme.name}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{theme.mentions.toLocaleString()}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{theme.respondents?.toLocaleString() || '-'}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{theme.percentageOfTotal || 0}%</td>
-                              <td className="py-3 px-4">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                  theme.overallSentiment === 'positive'
-                                    ? 'bg-green-100 text-green-800'
-                                    : theme.overallSentiment === 'mixed'
-                                    ? 'bg-blue-100 text-blue-800'
-                                    : 'bg-red-100 text-red-800'
-                                }`}>
-                                  {theme.overallSentiment ? theme.overallSentiment.charAt(0).toUpperCase() + theme.overallSentiment.slice(1) : '-'}
-                                </span>
-                              </td>
-                              <td className="py-3 px-4">
-                                <button
+                            <TableV2Row key={theme.name}>
+                              <TableV2Cell>
+                                <TextV2 variant="body2" style={{ fontWeight: 500 }}>{theme.name}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{theme.mentions.toLocaleString()}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{theme.respondents?.toLocaleString() || '-'}</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <TextV2 variant="body2">{theme.percentageOfTotal || 0}%</TextV2>
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <BadgeV2
+                                  label={theme.overallSentiment ? theme.overallSentiment.charAt(0).toUpperCase() + theme.overallSentiment.slice(1) : '-'}
+                                  status={theme.overallSentiment ? themeSentimentStatusMap[theme.overallSentiment] || 'neutral' : 'neutral'}
+                                />
+                              </TableV2Cell>
+                              <TableV2Cell>
+                                <ButtonV2
+                                  variant="tertiary"
+                                  size="small"
                                   onClick={() => {
                                     const newExpanded = new Set(expandedThemes)
                                     if (isExpanded) {
@@ -945,23 +1024,15 @@ const OverviewPage = () => {
                                     }
                                     setExpandedThemes(newExpanded)
                                   }}
-                                  className="text-sm text-primary hover:text-primary-dark font-medium flex items-center space-x-1"
                                 >
-                                  <span>{isExpanded ? 'Hide' : 'View'}</span>
-                                  <svg
-                                    className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                  </svg>
-                                </button>
-                              </td>
-                            </tr>
+                                  {isExpanded ? 'Hide' : 'View'}
+                                  <Icon name={isExpanded ? 'expand_less' : 'expand_more'} />
+                                </ButtonV2>
+                              </TableV2Cell>
+                            </TableV2Row>
                             {isExpanded && (
-                              <tr>
-                                <td colSpan={6} className="px-6 py-6 bg-gray-50 border-b border-gray-200">
+                              <TableV2Row>
+                                <TableV2Cell colSpan={6} style={{ padding: '24px', backgroundColor: '#f9fafb' }}>
                                   <div className="space-y-6">
                                     {/* Sentiment Distribution */}
                                     <div>
@@ -1037,22 +1108,21 @@ const OverviewPage = () => {
                                       </div>
                                     )}
                                   </div>
-                                </td>
-                              </tr>
+                                </TableV2Cell>
+                              </TableV2Row>
                             )}
                           </>
                         )
                       })}
                     </tbody>
-                  </table>
+                  </TableV2>
                 </div>
               </div>
             </div>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </Flex>
+    </Flex>
   )
 }
 

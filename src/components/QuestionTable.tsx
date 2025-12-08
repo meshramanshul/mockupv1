@@ -1,3 +1,4 @@
+import { TableV2, TableV2Row, TableV2Header, TableV2Cell, ButtonV2, Icon, BadgeV2 } from '@stagwell-marketing-cloud/smc-components'
 import type { Question } from '../types'
 
 interface QuestionTableProps {
@@ -6,73 +7,74 @@ interface QuestionTableProps {
 
 const QuestionTable = ({ questions }: QuestionTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Questions
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              # Responses
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Positive
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Neutral
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Negative
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Top theme
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
-          </tr>
+    <div style={{ overflowX: 'auto' }}>
+      <TableV2>
+        <thead>
+          <TableV2Row header>
+            <TableV2Header>Questions</TableV2Header>
+            <TableV2Header># Responses</TableV2Header>
+            <TableV2Header>Positive</TableV2Header>
+            <TableV2Header>Neutral</TableV2Header>
+            <TableV2Header>Negative</TableV2Header>
+            <TableV2Header>Top theme</TableV2Header>
+            <TableV2Header></TableV2Header>
+          </TableV2Row>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody>
           {questions.map((question) => (
-            <tr key={question.id} className="hover:bg-gray-50">
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm font-medium text-gray-900">{question.question}</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm text-gray-900">{question.responses}</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm">
-                  <span className="text-primary font-medium">{question.positive.percentage}%</span>
-                  <span className="text-gray-500 ml-1">({question.positive.count})</span>
+            <TableV2Row key={question.id}>
+              <TableV2Cell>
+                <div style={{ fontSize: '14px', fontWeight: 500 }}>{question.question}</div>
+              </TableV2Cell>
+              <TableV2Cell>
+                <div style={{ fontSize: '14px' }}>{question.responses}</div>
+              </TableV2Cell>
+              <TableV2Cell>
+                <div style={{ fontSize: '14px' }}>
+                  <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>
+                    {question.positive.percentage}%
+                  </span>
+                  <span style={{ color: '#6b7280', marginLeft: '4px' }}>
+                    ({question.positive.count})
+                  </span>
                 </div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm text-gray-600">
+              </TableV2Cell>
+              <TableV2Cell>
+                <div style={{ fontSize: '14px', color: '#6b7280' }}>
                   {question.neutral.percentage}% ({question.neutral.count})
                 </div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm">
-                  <span className="text-red-500 font-medium">{question.negative.percentage}%</span>
-                  <span className="text-gray-500 ml-1">({question.negative.count})</span>
+              </TableV2Cell>
+              <TableV2Cell>
+                <div style={{ fontSize: '14px' }}>
+                  <span style={{ color: '#ef4444', fontWeight: 500 }}>
+                    {question.negative.percentage}%
+                  </span>
+                  <span style={{ color: '#6b7280', marginLeft: '4px' }}>
+                    ({question.negative.count})
+                  </span>
                 </div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded-full">
-                  {question.topTheme}
-                </span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button className="text-primary hover:text-primary-dark">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </button>
-              </td>
-            </tr>
+              </TableV2Cell>
+              <TableV2Cell>
+                <BadgeV2 label={question.topTheme} variant="outlined" />
+              </TableV2Cell>
+              <TableV2Cell>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
+                    aria-label="View question details"
+                    onClick={() => {
+                      // Handle view details
+                    }}
+                  >
+                    <Icon name="arrow_forward" />
+                  </ButtonV2>
+                </div>
+              </TableV2Cell>
+            </TableV2Row>
           ))}
         </tbody>
-      </table>
+      </TableV2>
     </div>
   )
 }

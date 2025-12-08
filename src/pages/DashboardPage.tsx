@@ -1,9 +1,8 @@
-import { useState, ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { TabsV2, ButtonV2, TextV2, TextareaV2, Flex, SelectV2 } from '@stagwell-marketing-cloud/smc-components'
 import { useApp } from '../context/AppContext'
 import type { ResearchContext, ViewType } from '../types'
-import Header from '../components/Header'
-import Footer from '../components/Footer'
 import ThemeBarChart from '../components/ThemeBarChart'
 import SessionCard from '../components/SessionCard'
 import QuestionTable from '../components/QuestionTable'
@@ -11,6 +10,8 @@ import UserTable from '../components/UserTable'
 import ThemeCards from '../components/ThemeCards'
 
 const DashboardPage = () => {
+  const { projectId, studyId } = useParams<{ projectId?: string; studyId?: string }>()
+  const navigate = useNavigate()
   const {
     researchContext,
     themeData,
@@ -46,135 +47,125 @@ const DashboardPage = () => {
     setIsEditingContext(false)
   }
 
-  const handleViewChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    setCurrentView(e.target.value as ViewType)
+  const handleObjectivesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setEditedContext({ ...editedContext, objectives: e.target.value })
   }
 
-  return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <Header />
-      <main className="flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Breadcrumbs */}
-          <div className="mb-4">
-            <Link to="/projects" className="text-gray-600 hover:text-gray-900 flex items-center space-x-1">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span>Projects</span>
-              <span className="mx-2">/</span>
-              <span>Study Name</span>
-            </Link>
-          </div>
+  const handleBrandLexiconChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setEditedContext({ ...editedContext, brandLexicon: e.target.value })
+  }
 
+  const handleHypothesesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setEditedContext({ ...editedContext, hypotheses: e.target.value })
+  }
+
+
+  return (
+    <Flex direction="column" style={{ minHeight: "100vh", backgroundColor: "#f9fafb" }}>
+      <Flex direction="column" flex="1">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Study Header */}
           <div className="mb-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">Study Name</h1>
+            <TextV2 variant="display3" style={{ fontWeight: 700, marginBottom: "16px" }}>Study Name</TextV2>
             <div className="flex items-center space-x-4">
-              <button
-                onClick={() => setActiveTab('quant-oe')}
-                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeTab === 'quant-oe'
-                    ? 'bg-gray-200 text-gray-900'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                Quant OEs
-              </button>
-              <button
-                onClick={() => setActiveTab('qual-idi')}
-                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeTab === 'qual-idi'
-                    ? 'bg-gray-200 text-gray-900'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                Qual IDIs/FGs
-              </button>
+              <TabsV2
+                variant="pill"
+                size="medium"
+                tabs={[
+                  { key: 'quant-oe', text: 'Quant OEs' },
+                  { key: 'qual-idi', text: 'Qual IDIs/FGs' },
+                ]}
+                selectedTabKey={activeTab}
+                onChange={(key) => setActiveTab(key as 'quant-oe' | 'qual-idi')}
+              />
               <div className="ml-auto">
-                <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2 hover:bg-primary-dark transition-colors">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                  </svg>
-                  <span>Inductive themes</span>
-                </button>
+                <ButtonV2 
+                  variant="primary" 
+                  size="medium" 
+                  startIcon="auto_awesome"
+                  onClick={() => {
+                    if (projectId && studyId) {
+                      navigate(`/projects/${projectId}/studies/${studyId}/codeframe-review`)
+                    }
+                  }}
+                >
+                  Inductive themes
+                </ButtonV2>
               </div>
             </div>
           </div>
 
           {/* Research Context Section */}
           <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">Research Context</h2>
+            <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "16px" }}>
+              <TextV2 variant="heading2" style={{ fontWeight: 600 }}>Research Context</TextV2>
               {!isEditingContext && (
-                <button
+                <ButtonV2
+                  variant="tertiary"
+                  size="small"
                   onClick={handleEditContext}
-                  className="text-primary hover:text-primary-dark flex items-center space-x-1 text-sm"
+                  startIcon="edit"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                  <span>Edit context</span>
-                </button>
+                  Edit context
+                </ButtonV2>
               )}
-            </div>
+            </Flex>
             {isEditingContext ? (
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Objectives</label>
-                  <textarea
-                    value={editedContext.objectives}
-                    onChange={(e) => setEditedContext({ ...editedContext, objectives: e.target.value })}
-                    className="w-full border border-gray-300 rounded-md p-2"
-                    rows={2}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Brand lexicon</label>
-                  <textarea
-                    value={editedContext.brandLexicon}
-                    onChange={(e) => setEditedContext({ ...editedContext, brandLexicon: e.target.value })}
-                    className="w-full border border-gray-300 rounded-md p-2"
-                    rows={2}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Hypotheses</label>
-                  <textarea
-                    value={editedContext.hypotheses}
-                    onChange={(e) => setEditedContext({ ...editedContext, hypotheses: e.target.value })}
-                    className="w-full border border-gray-300 rounded-md p-2"
-                    rows={2}
-                  />
-                </div>
-                <div className="flex space-x-2">
-                  <button
+              <Flex direction="column" gap="x4">
+                <TextareaV2
+                  id="objectives"
+                  name="objectives"
+                  title="Objectives"
+                  value={editedContext.objectives}
+                  onChange={handleObjectivesChange}
+                  rows={2}
+                />
+                <TextareaV2
+                  id="brand-lexicon"
+                  name="brand-lexicon"
+                  title="Brand lexicon"
+                  value={editedContext.brandLexicon}
+                  onChange={handleBrandLexiconChange}
+                  rows={2}
+                />
+                <TextareaV2
+                  id="hypotheses"
+                  name="hypotheses"
+                  title="Hypotheses"
+                  value={editedContext.hypotheses}
+                  onChange={handleHypothesesChange}
+                  rows={2}
+                />
+                <Flex direction="row" gap="x2">
+                  <ButtonV2
+                    variant="primary"
+                    size="small"
                     onClick={handleSaveContext}
-                    className="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary-dark"
                   >
                     Save
-                  </button>
-                  <button
+                  </ButtonV2>
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
                     onClick={handleCancelEdit}
-                    className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300"
                   >
                     Cancel
-                  </button>
-                </div>
-              </div>
+                  </ButtonV2>
+                </Flex>
+              </Flex>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-700 mb-2">Objectives</h3>
-                  <p className="text-sm text-gray-600">{researchContext.objectives}</p>
+                  <TextV2 variant="label2" style={{ fontWeight: 600, marginBottom: "8px", color: "#374151" }}>Objectives</TextV2>
+                  <TextV2 variant="body3" style={{ color: "#4b5563" }}>{researchContext.objectives}</TextV2>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-700 mb-2">Brand lexicon</h3>
-                  <p className="text-sm text-gray-600">{researchContext.brandLexicon}</p>
+                  <TextV2 variant="label2" style={{ fontWeight: 600, marginBottom: "8px", color: "#374151" }}>Brand lexicon</TextV2>
+                  <TextV2 variant="body3" style={{ color: "#4b5563" }}>{researchContext.brandLexicon}</TextV2>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-700 mb-2">Hypotheses</h3>
-                  <p className="text-sm text-gray-600">{researchContext.hypotheses}</p>
+                  <TextV2 variant="label2" style={{ fontWeight: 600, marginBottom: "8px", color: "#374151" }}>Hypotheses</TextV2>
+                  <TextV2 variant="body3" style={{ color: "#4b5563" }}>{researchContext.hypotheses}</TextV2>
                 </div>
               </div>
             )}
@@ -183,117 +174,141 @@ const DashboardPage = () => {
           {/* Quant OEs Tab */}
           {activeTab === 'quant-oe' && (
             <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex space-x-4">
-                  <button
+              <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "16px" }}>
+                <Flex direction="row" gap="x4">
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
                     onClick={() => setActiveTab('quant-oe')}
-                    className="text-primary border-b-2 border-primary pb-2 font-medium"
+                    aria-label="Quant OEs tab"
+                    aria-pressed={true}
+                    style={{ borderBottom: "2px solid var(--color-primary)" }}
                   >
                     Quant OEs
-                  </button>
-                  <button
+                  </ButtonV2>
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
                     onClick={() => setActiveTab('qual-idi')}
-                    className="text-gray-600 hover:text-gray-900 pb-2"
+                    aria-label="Qual IDIs/FGs tab"
+                    aria-pressed={false}
                   >
                     Qual IDIs/FGs
-                  </button>
-                </div>
-                <div className="text-sm text-gray-600">{totalResponses.toLocaleString()} responses</div>
-              </div>
+                  </ButtonV2>
+                </Flex>
+                <TextV2 variant="body3" style={{ color: "#4b5563" }}>{totalResponses.toLocaleString()} responses</TextV2>
+              </Flex>
               <ThemeBarChart data={themeData.slice(0, 5)} />
-              <div className="text-center mt-6">
-                <button className="text-primary hover:text-primary-dark font-medium">
+              <Flex justify="center" style={{ marginTop: "24px" }}>
+                <ButtonV2 variant="tertiary" size="small" aria-label="View all themes">
                   View All
-                </button>
-              </div>
+                </ButtonV2>
+              </Flex>
             </div>
           )}
 
           {/* Qual IDIs/FGs Tab */}
           {activeTab === 'qual-idi' && (
             <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex space-x-4">
-                  <button
+              <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "16px" }}>
+                <Flex direction="row" gap="x4">
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
                     onClick={() => setActiveTab('quant-oe')}
-                    className="text-gray-600 hover:text-gray-900 pb-2"
+                    aria-label="Quant OEs tab"
+                    aria-pressed={false}
                   >
                     Quant OEs
-                  </button>
-                  <button
+                  </ButtonV2>
+                  <ButtonV2
+                    variant="tertiary"
+                    size="small"
                     onClick={() => setActiveTab('qual-idi')}
-                    className="text-primary border-b-2 border-primary pb-2 font-medium"
+                    aria-label="Qual IDIs/FGs tab"
+                    aria-pressed={true}
+                    style={{ borderBottom: "2px solid var(--color-primary)" }}
                   >
                     Qual IDIs/FGs
-                  </button>
-                </div>
-                <div className="text-sm text-gray-600">{totalSessions} sessions</div>
-              </div>
+                  </ButtonV2>
+                </Flex>
+                <TextV2 variant="body3" style={{ color: "#4b5563" }}>{totalSessions} sessions</TextV2>
+              </Flex>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {sessions.slice(0, 9).map((session) => (
                   <SessionCard key={session.id} session={session} />
                 ))}
               </div>
-              <div className="text-center mt-6">
-                <button className="text-primary hover:text-primary-dark font-medium">
+              <Flex justify="center" style={{ marginTop: "24px" }}>
+                <ButtonV2 variant="tertiary" size="small" aria-label="View all sessions">
                   View All
-                </button>
-              </div>
+                </ButtonV2>
+              </Flex>
             </div>
           )}
 
           {/* Questions/Users/Themes Section */}
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex space-x-6">
-                <button
+            <Flex direction="row" justify="space-between" align="center" style={{ marginBottom: "24px" }}>
+              <Flex direction="row" gap="x6">
+                <ButtonV2
+                  variant="tertiary"
+                  size="small"
                   onClick={() => setActiveDataTab('questions')}
-                  className={`pb-2 font-medium transition-colors ${
-                    activeDataTab === 'questions'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  aria-label="Questions tab"
+                  aria-pressed={activeDataTab === 'questions'}
+                  style={{ 
+                    borderBottom: activeDataTab === 'questions' ? "2px solid var(--color-primary)" : "none",
+                    color: activeDataTab === 'questions' ? "var(--color-primary)" : "#4b5563"
+                  }}
                 >
                   Questions
-                </button>
-                <button
+                </ButtonV2>
+                <ButtonV2
+                  variant="tertiary"
+                  size="small"
                   onClick={() => setActiveDataTab('users')}
-                  className={`pb-2 font-medium transition-colors ${
-                    activeDataTab === 'users'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  aria-label="Users tab"
+                  aria-pressed={activeDataTab === 'users'}
+                  style={{ 
+                    borderBottom: activeDataTab === 'users' ? "2px solid var(--color-primary)" : "none",
+                    color: activeDataTab === 'users' ? "var(--color-primary)" : "#4b5563"
+                  }}
                 >
                   Users
-                </button>
-                <button
+                </ButtonV2>
+                <ButtonV2
+                  variant="tertiary"
+                  size="small"
                   onClick={() => setActiveDataTab('themes')}
-                  className={`pb-2 font-medium transition-colors ${
-                    activeDataTab === 'themes'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  aria-label="Themes tab"
+                  aria-pressed={activeDataTab === 'themes'}
+                  style={{ 
+                    borderBottom: activeDataTab === 'themes' ? "2px solid var(--color-primary)" : "none",
+                    color: activeDataTab === 'themes' ? "var(--color-primary)" : "#4b5563"
+                  }}
                 >
                   Themes
-                </button>
-              </div>
-              <div className="relative">
-                <select
-                  value={currentView}
-                  onChange={handleViewChange}
-                  className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                >
-                  <option value="aggregated">Aggregated</option>
-                  <option value="user-centric">User-centric</option>
-                  <option value="theme-based">Theme-based</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </div>
-            </div>
+                </ButtonV2>
+              </Flex>
+              <SelectV2<{ value: string; label: string }>
+                value={{ value: currentView, label: currentView === 'aggregated' ? 'Aggregated' : currentView === 'user-centric' ? 'User-centric' : 'Theme-based' }}
+                onChange={(option) => {
+                  const selected = Array.isArray(option) ? option[0] : option
+                  if (selected) {
+                    setCurrentView(selected.value as ViewType)
+                  }
+                }}
+                options={[
+                  { value: 'aggregated', label: 'Aggregated' },
+                  { value: 'user-centric', label: 'User-centric' },
+                  { value: 'theme-based', label: 'Theme-based' },
+                ]}
+                placeholder="Select view"
+                size="small"
+                aria-label="Select view type"
+              />
+            </Flex>
 
             {/* Questions View */}
             {activeDataTab === 'questions' && (
@@ -321,16 +336,16 @@ const DashboardPage = () => {
                 {currentView === 'user-centric' ? (
                   <>
                     <UserTable users={users} />
-                    <div className="text-center mt-6">
-                      <button className="text-primary hover:text-primary-dark font-medium">
+                    <Flex justify="center" style={{ marginTop: "24px" }}>
+                      <ButtonV2 variant="tertiary" size="small" aria-label="View all users">
                         View All
-                      </button>
-                    </div>
+                      </ButtonV2>
+                    </Flex>
                   </>
                 ) : (
-                  <div className="text-center py-12 text-gray-500">
-                    Switch to "User-centric" view to see users
-                  </div>
+                  <Flex direction="column" align="center" justify="center" style={{ padding: "48px 0", color: "#6b7280" }}>
+                    <TextV2 variant="body2">Switch to "User-centric" view to see users</TextV2>
+                  </Flex>
                 )}
               </>
             )}
@@ -341,24 +356,23 @@ const DashboardPage = () => {
                 {currentView === 'theme-based' ? (
                   <>
                     <ThemeCards themes={themeData} />
-                    <div className="text-center mt-6">
-                      <button className="text-primary hover:text-primary-dark font-medium">
+                    <Flex justify="center" style={{ marginTop: "24px" }}>
+                      <ButtonV2 variant="tertiary" size="small" aria-label="View all themes">
                         View All
-                      </button>
-                    </div>
+                      </ButtonV2>
+                    </Flex>
                   </>
                 ) : (
-                  <div className="text-center py-12 text-gray-500">
-                    Switch to "Theme-based" view to see themes
-                  </div>
+                  <Flex direction="column" align="center" justify="center" style={{ padding: "48px 0", color: "#6b7280" }}>
+                    <TextV2 variant="body2">Switch to "Theme-based" view to see themes</TextV2>
+                  </Flex>
                 )}
               </>
             )}
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </Flex>
+    </Flex>
   )
 }
 
